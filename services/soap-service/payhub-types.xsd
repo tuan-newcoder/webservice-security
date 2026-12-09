@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://payhub.vn/partner/soap"
+           xmlns:tns="http://payhub.vn/partner/soap"
+           elementFormDefault="qualified">
+
+  <xs:element name="GetInvoiceRequest">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="partnerCode">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="[A-Z0-9_-]{3,32}"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="invoiceId">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="INV-[0-9]{4}-[0-9]{3,6}"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="VerifyTransactionRequest">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="partnerCode" type="xs:string"/>
+        <xs:element name="transactionRef">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="TX-[0-9]{4,10}"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="expectedAmount" type="xs:decimal"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ImportReportRequest">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="partnerCode" type="xs:string"/>
+        <xs:element name="batchId" type="xs:string"/>
+        <xs:element name="recordCount" type="xs:positiveInteger"/>
+        <xs:element name="checksum" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

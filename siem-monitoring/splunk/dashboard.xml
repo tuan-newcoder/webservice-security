@@ -1,0 +1,43 @@
+<dashboard version="1.1" theme="dark">
+  <label>PayHub Web Service SOC Monitoring Dashboard</label>
+  <description>Real-time visibility across Edge WAF (ModSecurity), RESTful API, and SOAP/XML Partner Gateway</description>
+  <row>
+    <panel>
+      <title>Total Security Alerts by Attack Vector</title>
+      <chart>
+        <search>
+          <query>index=webservice_logs | stats count by event_type, status</query>
+          <earliest>-15m</earliest>
+          <latest>now</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>ModSecurity WAF Blocked Requests (HTTP 403)</title>
+      <single>
+        <search>
+          <query>index=webservice_logs sourcetype=payhub_modsec_audit action="BLOCKED" | stats count</query>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <title>Rate Limit Throttling (HTTP 429)</title>
+      <single>
+        <search>
+          <query>index=webservice_logs sourcetype=payhub_nginx_access status=429 | stats count</query>
+        </search>
+      </single>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Live Attack &amp; Defense Correlation Events</title>
+      <table>
+        <search>
+          <query>index=webservice_logs level IN ("HIGH","CRITICAL","WARN") | table _time, service, src_ip, user_id, method, uri_path, status, event_type</query>
+        </search>
+      </table>
+    </panel>
+  </row>
+</dashboard>

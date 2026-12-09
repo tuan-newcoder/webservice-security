@@ -1,0 +1,17 @@
+# Dependencies & Python cache
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Environment & local runtime state
+.env
+.lab_pids.json
+
+# Generated logs & local SQLite database
+logs/*.log
+logs/*.jsonl
+services/rest-service/data/*.db
+
+# OS / Editor
+.DS_Store
+Thumbs.db

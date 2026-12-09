@@ -1,0 +1,30 @@
+filebeat.inputs:
+  - type: filestream
+    id: payhub-nginx-access
+    paths:
+      - /var/log/payhub/nginx_access.jsonl
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          add_error_key: true
+
+  - type: filestream
+    id: payhub-modsec-audit
+    paths:
+      - /var/log/payhub/modsec_audit.jsonl
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          add_error_key: true
+
+  - type: filestream
+    id: payhub-app-security
+    paths:
+      - /var/log/payhub/app_security.jsonl
+    parsers:
+      - ndjson:
+          keys_under_root: true
+          add_error_key: true
+
+output.logstash:
+  hosts: ["logstash:5044"]

@@ -1,0 +1,139 @@
+# ==============================================================================
+# PayHub Web Service Security Lab - Multi-Layer Defense & SOC Monitoring
+# Architecture: Edge Gateway/WAF (DMZ) -> REST & SOAP Services (Internal) -> SIEM
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # LAYER 1 & 2: EDGE GATEWAY & MODSECURITY WAF (DMZ + INTERNAL + MONITOR)
+  # ----------------------------------------------------------------------------
+  edge-gateway-waf:
+    image: owasp/modsecurity-crs:nginx-alpine
+    container_name: payhub-edge-waf
+    ports:
+      - "443:8443"
+      - "80:8080"
+    environment:
+      - PORT=8080
+      - SSL_PORT=8443
+      - PROXY=1
+      - BACKEND=http://rest-api-service:3000
+      - MODSEC_RULE_ENGINE=${WAF_MODE:-DetectionOnly}
+      - PARANOIA=2
+      - ANOMALY_INBOUND=5
+      - ANOMALY_OUTBOUND=4
+      - ALLOWED_METHODS=GET HEAD POST OPTIONS PUT DELETE
+    volumes:
+      - ./edge-gateway/nginx-docker.conf:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - ./edge-gateway/modsecurity-custom.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+      - ./edge-gateway/certs:/etc/nginx/certs:ro
+      - shared_logs:/var/log/payhub
+    depends_on:
+      - rest-api-service
+      - soap-xml-service
+    networks:
+      - dmz_net
+      - internal_net
+      - monitor_net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # LAYER 3A: RESTFUL CORE API SERVICE (INTERNAL NETWORK ONLY - NO HOST PORTS)
+  # ----------------------------------------------------------------------------
+  rest-api-service:
+    build:
+      context: ./services/rest-service
+      dockerfile: Dockerfile
+    container_name: payhub-rest-api
+    environment:
+      - PORT=3000
+      - SECURITY_MODE=${SECURITY_MODE:-vulnerable}
+      - JWT_WEAK_SECRET=${JWT_WEAK_SECRET:-secret123}
+      - JWT_STRONG_SECRET=${JWT_STRONG_SECRET:-PayHub_2026_SuperStrong_256Bit_HMAC_Secret_Key_DoNotHardcode_9xK7mP2qR8vL!}
+      - JWT_ISSUER=${JWT_ISSUER:-payhub-auth-service}
+      - APP_LOG_PATH=/var/log/payhub/app_security.jsonl
+      - DB_PATH=/app/data/payhub.db
+    volumes:
+      - rest_data:/app/data
+      - shared_logs:/var/log/payhub
+    networks:
+      - internal_net
+      - monitor_net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # LAYER 3B: SOAP/XML PARTNER GATEWAY (INTERNAL NETWORK ONLY - NO HOST PORTS)
+  # ----------------------------------------------------------------------------
+  soap-xml-service:
+    build:
+      context: ./services/soap-service
+      dockerfile: Dockerfile
+    container_name: payhub-soap-xml
+    environment:
+      - PORT=3001
+      - SECURITY_MODE=${SECURITY_MODE:-vulnerable}
+      - APP_LOG_PATH=/var/log/payhub/app_security.jsonl
+    volumes:
+      - shared_logs:/var/log/payhub
+    networks:
+      - internal_net
+      - monitor_net
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # LAYER 4: LIGHTWEIGHT SIEM & SOC DASHBOARD (DEFAULT)
+  # ----------------------------------------------------------------------------
+  siem-soc-light:
+    build:
+      context: ./siem-monitoring
+      dockerfile: Dockerfile
+    container_name: payhub-siem-soc
+    ports:
+      - "8000:8000"
+    environment:
+      - SIEM_PORT=8000
+      - LOG_DIR=/var/log/payhub
+    volumes:
+      - shared_logs:/var/log/payhub:ro
+    networks:
+      - monitor_net
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------------------
+  # OPTIONAL PROFILE: SPLUNK ENTERPRISE (Run: docker compose --profile splunk up -d)
+  # ----------------------------------------------------------------------------
+  splunk-siem:
+    image: splunk/splunk:latest
+    profiles: ["splunk"]
+    container_name: payhub-splunk
+    ports:
+      - "8001:8000"
+      - "8088:8088"
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_PASSWORD=PayHubSoc2026!ChangeMe
+    volumes:
+      - ./siem-monitoring/splunk/props.conf:/opt/splunk/etc/apps/search/local/props.conf:ro
+      - ./siem-monitoring/splunk/savedsearches.conf:/opt/splunk/etc/apps/search/local/savedsearches.conf:ro
+      - shared_logs:/var/log/payhub:ro
+    networks:
+      - monitor_net
+    restart: unless-stopped
+
+networks:
+  dmz_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
+  monitor_net:
+    driver: bridge
+
+volumes:
+  shared_logs:
+  rest_data:

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://payhub.vn/partner/soap"
+             xmlns:xs="http://www.w3.org/2001/XMLSchema"
+             targetNamespace="http://payhub.vn/partner/soap"
+             name="PayHubPartnerService">
+
+  <types>
+    <xs:schema targetNamespace="http://payhub.vn/partner/soap">
+      <xs:include schemaLocation="payhub-types.xsd"/>
+    </xs:schema>
+  </types>
+
+  <message name="GetInvoiceInput">
+    <part name="parameters" element="tns:GetInvoiceRequest"/>
+  </message>
+  <message name="GetInvoiceOutput">
+    <part name="parameters" element="tns:GetInvoiceResponse"/>
+  </message>
+  <message name="VerifyTransactionInput">
+    <part name="parameters" element="tns:VerifyTransactionRequest"/>
+  </message>
+  <message name="VerifyTransactionOutput">
+    <part name="parameters" element="tns:VerifyTransactionResponse"/>
+  </message>
+  <message name="ImportReportInput">
+    <part name="parameters" element="tns:ImportReportRequest"/>
+  </message>
+  <message name="ImportReportOutput">
+    <part name="parameters" element="tns:ImportReportResponse"/>
+  </message>
+
+  <portType name="PayHubPartnerPortType">
+    <operation name="GetInvoice">
+      <input message="tns:GetInvoiceInput"/>
+      <output message="tns:GetInvoiceOutput"/>
+    </operation>
+    <operation name="VerifyTransaction">
+      <input message="tns:VerifyTransactionInput"/>
+      <output message="tns:VerifyTransactionOutput"/>
+    </operation>
+    <operation name="ImportReport">
+      <input message="tns:ImportReportInput"/>
+      <output message="tns:ImportReportOutput"/>
+    </operation>
+  </portType>
+
+  <binding name="PayHubPartnerBinding" type="tns:PayHubPartnerPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetInvoice">
+      <soap:operation soapAction="http://payhub.vn/partner/soap/GetInvoice"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+    <operation name="VerifyTransaction">
+      <soap:operation soapAction="http://payhub.vn/partner/soap/VerifyTransaction"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+    <operation name="ImportReport">
+      <soap:operation soapAction="http://payhub.vn/partner/soap/ImportReport"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+  </binding>
+
+  <service name="PayHubPartnerService">
+    <documentation>PayHub Legacy SOAP/XML Partner Integration Gateway</documentation>
+    <port name="PayHubPartnerPort" binding="tns:PayHubPartnerBinding">
+      <soap:address location="https://localhost:8443/soap/invoice"/>
+    </port>
+  </service>
+</definitions>

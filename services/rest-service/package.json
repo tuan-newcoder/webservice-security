@@ -1,0 +1,17 @@
+{
+  "name": "payhub-rest-api-service",
+  "version": "1.0.0",
+  "description": "PayHub Core RESTful API Service (Vulnerable & Patched Lab Modes)",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^11.1.0"
+  }
+}

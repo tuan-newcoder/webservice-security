@@ -1,0 +1,138 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PayHub Core RESTful API",
+    "version": "1.0.0",
+    "description": "API lõi hệ thống Ví điện tử & Thương mại PayHub phục vụ thực nghiệm An toàn và Bảo mật Web Service (OWASP API Top 10 2023)."
+  },
+  "servers": [
+    { "url": "https://localhost:8443", "description": "Edge Gateway HTTPS (WAF + Rate Limit)" },
+    { "url": "http://127.0.0.1:3000", "description": "Internal Direct REST Service (Lab Dev Only)" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Kiểm tra trạng thái và chế độ bảo mật dịch vụ",
+        "responses": { "200": { "description": "Trạng thái dịch vụ" } }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Đăng nhập hệ thống & cấp JWT Access Token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": { "type": "string", "example": "alice" },
+                  "password": { "type": "string", "example": "Alice@123" }
+                },
+                "required": ["username", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Đăng nhập thành công, trả về JWT" },
+          "401": { "description": "Sai thông tin đăng nhập" },
+          "429": { "description": "Vượt quá giới hạn tần suất (Rate Limiting)" }
+        }
+      }
+    },
+    "/api/users/profile": {
+      "get": {
+        "summary": "Xem hồ sơ người dùng hiện tại",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Thông tin hồ sơ người dùng" } }
+      },
+      "put": {
+        "summary": "Cập nhật hồ sơ cá nhân (Kiểm thử Mass Assignment - API3)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "full_name": { "type": "string", "example": "Nguyễn Minh Anh" },
+                  "email": { "type": "string", "example": "alice@payhub.vn" },
+                  "phone": { "type": "string", "example": "0912345678" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cập nhật thành công" },
+          "400": { "description": "Dữ liệu không hợp lệ hoặc chứa trường bị cấm" }
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "summary": "Danh sách giao dịch của người dùng đang đăng nhập",
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Danh sách giao dịch" } }
+      }
+    },
+    "/api/transactions/{id}": {
+      "get": {
+        "summary": "Xem chi tiết giao dịch theo ID hoặc UUID (Kiểm thử BOLA/IDOR - API1)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "example": "1003" } }
+        ],
+        "responses": {
+          "200": { "description": "Chi tiết giao dịch" },
+          "403": { "description": "Không có quyền truy cập giao dịch này" },
+          "404": { "description": "Không tìm thấy giao dịch" }
+        }
+      }
+    },
+    "/api/transactions/transfer": {
+      "post": {
+        "summary": "Chuyển tiền nội bộ giữa các tài khoản PayHub",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to_username": { "type": "string", "example": "bob" },
+                  "amount": { "type": "integer", "example": 100000 },
+                  "memo": { "type": "string", "example": "Chuyển tiền thực nghiệm" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Chuyển tiền thành công" } }
+      }
+    },
+    "/api/admin/audit": {
+      "get": {
+        "summary": "Truy xuất danh sách tài khoản & nhật ký quản trị (Kiểm thử JWT Bypass - API2)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Danh sách tài khoản hệ thống" },
+          "401": { "description": "Token không hợp lệ" },
+          "403": { "description": "Yêu cầu quyền admin" }
+        }
+      }
+    }
+  }
+}

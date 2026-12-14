@@ -15,3 +15,5 @@ services/rest-service/data/*.db
 # OS / Editor
 .DS_Store
 Thumbs.db
+~$*.docx
+note.txt

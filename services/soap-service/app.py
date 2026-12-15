@@ -1,9 +1,13 @@
+import codecs
+import hmac
 import json
 import os
 import re
+import threading
 import time
 import tracemalloc
 import xml.dom.minidom as minidom
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -23,8 +27,12 @@ DEFAULT_LOG_PATH = Path(
     )
 )
 
+MAX_SOAP_BODY_BYTES = 64 * 1024
 SOAP_NS = "http://schemas.xmlsoap.org/soap/envelope/"
 PAY_NS = "http://payhub.vn/partner/soap"
+
+LOG_LOCK = threading.Lock()
+TRACEMALLOC_LOCK = threading.Lock()
 
 MOCK_INVOICES = {
     "INV-2026-001": {
@@ -63,6 +71,16 @@ def get_security_mode() -> str:
     return os.environ.get("SECURITY_MODE", "vulnerable").strip().lower()
 
 
+def get_partner_key() -> str:
+    return os.environ.get("SOAP_PARTNER_KEY", "PARTNER_LAB_KEY")
+
+
+def is_authorized_partner() -> bool:
+    provided = request.headers.get("X-Partner-Key", "")
+    expected = get_partner_key()
+    return bool(provided) and hmac.compare_digest(provided, expected)
+
+
 def write_security_log(
     src_ip: str,
     method: str,
@@ -73,10 +91,16 @@ def write_security_log(
     level: str = "INFO",
     user_id: str = "partner-gateway",
 ) -> None:
-    DEFAULT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tx_id = None
+    try:
+        tx_id = request.headers.get("X-Gateway-Tx-Id")
+    except RuntimeError:
+        tx_id = None
+
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "service": "soap-xml-service",
+        "tx_id": tx_id,
         "level": level,
         "src_ip": src_ip,
         "user_id": user_id,
@@ -87,8 +111,37 @@ def write_security_log(
         "security_mode": get_security_mode(),
         "detail": detail,
     }
-    with open(DEFAULT_LOG_PATH, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    line = json.dumps(record, ensure_ascii=False) + "\n"
+    with LOG_LOCK:
+        DEFAULT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(DEFAULT_LOG_PATH, "a", encoding="utf-8") as fh:
+            fh.write(line)
+
+
+@contextmanager
+def measure_memory(enabled: bool):
+    stats = {"peak_kb": 0.0}
+    if not enabled:
+        yield stats
+        return
+    with TRACEMALLOC_LOCK:
+        tracemalloc.start()
+        try:
+            yield stats
+        finally:
+            try:
+                _, peak_mem = tracemalloc.get_traced_memory()
+                stats["peak_kb"] = round(peak_mem / 1024, 2)
+            finally:
+                tracemalloc.stop()
+
+
+def decode_xml_text(raw_bytes: bytes) -> str:
+    if raw_bytes.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return raw_bytes.decode("utf-32", errors="replace")
+    if raw_bytes.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return raw_bytes.decode("utf-16", errors="replace")
+    return raw_bytes.decode("utf-8", errors="replace")
 
 
 class SandboxLabResolver(etree.Resolver):
@@ -199,24 +252,33 @@ def health():
 
 @app.route("/soap/wsdl", methods=["GET"])
 def get_wsdl():
-    if get_security_mode() == "patched" and request.args.get("internal") != "1":
-        # Hide detailed WSDL in production/patched mode if requested without partner token
-        if request.headers.get("X-Partner-Key") != "PARTNER_LAB_KEY":
-            write_security_log(
-                get_client_ip(),
-                "GET",
-                "/soap/wsdl",
-                403,
-                "WSDL_ENUMERATION_BLOCKED",
-                {"reason": "Partner auth header required for WSDL retrieval in patched mode"},
-                level="WARN",
-            )
-            return jsonify({"error": "WSDL access restricted to authenticated partners"}), 403
+    if get_security_mode() == "patched" and not is_authorized_partner():
+        write_security_log(
+            get_client_ip(),
+            "GET",
+            "/soap/wsdl",
+            403,
+            "WSDL_ENUMERATION_BLOCKED",
+            {"reason": "Valid X-Partner-Key header required for WSDL retrieval in patched mode"},
+            level="WARN",
+        )
+        return jsonify({"error": "WSDL access restricted to authenticated partners"}), 403
     return Response(WSDL_PATH.read_text(encoding="utf-8"), mimetype="text/xml; charset=utf-8")
 
 
 @app.route("/soap/xsd", methods=["GET"])
 def get_xsd():
+    if get_security_mode() == "patched" and not is_authorized_partner():
+        write_security_log(
+            get_client_ip(),
+            "GET",
+            "/soap/xsd",
+            403,
+            "XSD_ENUMERATION_BLOCKED",
+            {"reason": "Valid X-Partner-Key header required for XSD retrieval in patched mode"},
+            level="WARN",
+        )
+        return jsonify({"error": "XSD access restricted to authenticated partners"}), 403
     return Response(XSD_PATH.read_text(encoding="utf-8"), mimetype="text/xml; charset=utf-8")
 
 
@@ -225,125 +287,143 @@ def soap_invoice():
     mode = get_security_mode()
     src_ip = get_client_ip()
     raw_bytes = request.get_data() or b""
-    raw_text = raw_bytes.decode("utf-8", errors="replace")
-
     start_time = time.perf_counter()
-    tracemalloc.start()
+
+    if mode == "patched" and len(raw_bytes) > MAX_SOAP_BODY_BYTES:
+        elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+        write_security_log(
+            src_ip,
+            "POST",
+            "/soap/invoice",
+            413,
+            "SOAP_PAYLOAD_TOO_LARGE",
+            {
+                "payload_bytes": len(raw_bytes),
+                "limit_bytes": MAX_SOAP_BODY_BYTES,
+                "elapsed_ms": elapsed_ms,
+            },
+            level="HIGH",
+        )
+        return soap_fault_xml(
+            "soapenv:Client.PayloadTooLarge",
+            "SOAP request exceeds 64KB maximum payload size.",
+            413,
+        )
+
+    raw_text = decode_xml_text(raw_bytes)
 
     # Check if payload contains DTD / ENTITY / DOCTYPE
-    has_doctype = bool(re.search(r"<!DOCTYPE\b", raw_text, re.IGNORECASE))
-    has_entity = bool(re.search(r"<!ENTITY\b", raw_text, re.IGNORECASE))
+    has_doctype = bool(re.search(r"<!\s*DOCTYPE\b", raw_text, re.IGNORECASE))
+    has_entity = bool(re.search(r"<!\s*ENTITY\b", raw_text, re.IGNORECASE))
     has_system_or_public = bool(re.search(r"\b(SYSTEM|PUBLIC)\b", raw_text, re.IGNORECASE))
 
-    if mode == "patched":
-        # 1. Explicit DTD / ENTITY block (Defense in Depth)
-        if has_doctype or has_entity:
-            tracemalloc.stop()
-            elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            event_name = "XXE_BLOCKED" if has_system_or_public else "XML_BOMB_BLOCKED"
-            write_security_log(
-                src_ip,
-                "POST",
-                "/soap/invoice",
-                400,
-                event_name,
-                {
-                    "reason": "DOCTYPE and ENTITY declarations are strictly prohibited",
-                    "payload_bytes": len(raw_bytes),
-                    "elapsed_ms": elapsed_ms,
-                },
-                level="HIGH",
-            )
-            return soap_fault_xml(
-                "soapenv:Client.SecurityValidation",
-                "Security policy violation: DTD/DOCTYPE and External Entities are disabled.",
-                400,
-            )
+    with measure_memory(enabled=(mode != "patched")) as mem_stats:
+        if mode == "patched":
+            # 1. Explicit DTD / ENTITY block (Defense in Depth)
+            if has_doctype or has_entity:
+                elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                event_name = "XXE_BLOCKED" if has_system_or_public else "XML_BOMB_BLOCKED"
+                write_security_log(
+                    src_ip,
+                    "POST",
+                    "/soap/invoice",
+                    400,
+                    event_name,
+                    {
+                        "reason": "DOCTYPE and ENTITY declarations are strictly prohibited",
+                        "payload_bytes": len(raw_bytes),
+                        "elapsed_ms": elapsed_ms,
+                    },
+                    level="HIGH",
+                )
+                return soap_fault_xml(
+                    "soapenv:Client.SecurityValidation",
+                    "Security policy violation: DTD/DOCTYPE and External Entities are disabled.",
+                    400,
+                )
 
-        # 2. Safe XML parser (resolve_entities=False, load_dtd=False, no_network=True, huge_tree=False)
-        try:
-            safe_parser = etree.XMLParser(
-                resolve_entities=False,
-                load_dtd=False,
-                no_network=True,
-                huge_tree=False,
-                dtd_validation=False,
-            )
-            doc = etree.fromstring(raw_bytes, parser=safe_parser)
-            # 3. Strict XSD Schema Validation
-            XSD_SCHEMA.assertValid(doc)
-        except etree.DocumentInvalid as exc:
-            tracemalloc.stop()
-            elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            write_security_log(
-                src_ip,
-                "POST",
-                "/soap/invoice",
-                400,
-                "XSD_SCHEMA_VALIDATION_FAILED",
-                {"error": str(exc), "elapsed_ms": elapsed_ms},
-                level="WARN",
-            )
-            return soap_fault_xml(
-                "soapenv:Client.SchemaValidationError",
-                f"XSD validation failed: {exc}",
-                400,
-            )
-        except etree.XMLSyntaxError as exc:
-            tracemalloc.stop()
-            elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            write_security_log(
-                src_ip,
-                "POST",
-                "/soap/invoice",
-                400,
-                "XML_SYNTAX_ERROR",
-                {"error": str(exc), "elapsed_ms": elapsed_ms},
-                level="WARN",
-            )
-            return soap_fault_xml("soapenv:Client.MalformedXML", str(exc), 400)
-    else:
-        # VULNERABLE MODE:
-        # - For internal DTD entity expansion (Billion Laughs), Python's stdlib Expat/minidom
-        #   demonstrates classic unmitigated CVE-2013-1664 exponential memory/CPU amplification.
-        # - For external entity (XXE SYSTEM/PUBLIC), lxml resolves entities via SandboxLabResolver.
-        try:
-            if has_entity and not has_system_or_public:
-                dom = minidom.parseString(raw_text)
-                xml_normalized = dom.toxml(encoding="utf-8")
-                safe_no_dtd = etree.XMLParser(resolve_entities=False, load_dtd=False, huge_tree=True)
-                doc = etree.fromstring(xml_normalized, parser=safe_no_dtd)
-            else:
-                vuln_parser = etree.XMLParser(
-                    resolve_entities=True,
-                    load_dtd=True,
-                    no_network=False,
-                    huge_tree=True,
+            # 2. Safe XML parser (resolve_entities=False, load_dtd=False, no_network=True, huge_tree=False)
+            try:
+                safe_parser = etree.XMLParser(
+                    resolve_entities=False,
+                    load_dtd=False,
+                    no_network=True,
+                    huge_tree=False,
                     dtd_validation=False,
                 )
-                vuln_parser.resolvers.add(SandboxLabResolver())
-                doc = etree.fromstring(raw_bytes, parser=vuln_parser)
-        except Exception as exc:
-            current_mem, peak_mem = tracemalloc.get_traced_memory()
-            tracemalloc.stop()
-            elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            write_security_log(
-                src_ip,
-                "POST",
-                "/soap/invoice",
-                500,
-                "XML_PARSER_ERROR",
-                {
-                    "error": str(exc),
-                    "elapsed_ms": elapsed_ms,
-                    "peak_memory_kb": round(peak_mem / 1024, 2),
-                },
-                level="ERROR",
-            )
-            return soap_fault_xml("soapenv:Server", str(exc), 500)
+                doc = etree.fromstring(raw_bytes, parser=safe_parser)
+                # 3. Strict XSD Schema Validation
+                XSD_SCHEMA.assertValid(doc)
+            except etree.DocumentInvalid as exc:
+                elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                write_security_log(
+                    src_ip,
+                    "POST",
+                    "/soap/invoice",
+                    400,
+                    "XSD_SCHEMA_VALIDATION_FAILED",
+                    {"error": str(exc), "elapsed_ms": elapsed_ms},
+                    level="WARN",
+                )
+                return soap_fault_xml(
+                    "soapenv:Client.SchemaValidationError",
+                    "XSD schema validation failed for SOAP payload.",
+                    400,
+                )
+            except etree.XMLSyntaxError as exc:
+                elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                write_security_log(
+                    src_ip,
+                    "POST",
+                    "/soap/invoice",
+                    400,
+                    "XML_SYNTAX_ERROR",
+                    {"error": str(exc), "elapsed_ms": elapsed_ms},
+                    level="WARN",
+                )
+                return soap_fault_xml(
+                    "soapenv:Client.MalformedXML",
+                    "Malformed XML request payload.",
+                    400,
+                )
+        else:
+            # VULNERABLE MODE:
+            # - For internal DTD entity expansion (Billion Laughs), Python's stdlib Expat/minidom
+            #   demonstrates classic unmitigated CVE-2013-1664 exponential memory/CPU amplification.
+            # - For external entity (XXE SYSTEM/PUBLIC), lxml resolves entities via SandboxLabResolver.
+            try:
+                if has_entity and not has_system_or_public:
+                    dom = minidom.parseString(raw_text)
+                    xml_normalized = dom.toxml(encoding="utf-8")
+                    safe_no_dtd = etree.XMLParser(resolve_entities=False, load_dtd=False, huge_tree=True)
+                    doc = etree.fromstring(xml_normalized, parser=safe_no_dtd)
+                else:
+                    vuln_parser = etree.XMLParser(
+                        resolve_entities=True,
+                        load_dtd=True,
+                        no_network=False,
+                        huge_tree=True,
+                        dtd_validation=False,
+                    )
+                    vuln_parser.resolvers.add(SandboxLabResolver())
+                    doc = etree.fromstring(raw_bytes, parser=vuln_parser)
+            except Exception as exc:
+                elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                write_security_log(
+                    src_ip,
+                    "POST",
+                    "/soap/invoice",
+                    500,
+                    "XML_PARSER_ERROR",
+                    {
+                        "error": str(exc),
+                        "elapsed_ms": elapsed_ms,
+                    },
+                    level="ERROR",
+                )
+                return soap_fault_xml("soapenv:Server", str(exc), 500)
 
-    current_mem, peak_mem = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
+    peak_mem_kb = mem_stats["peak_kb"]
     elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
     body_nodes = doc.xpath("//*[local-name()='Body']")
@@ -381,7 +461,7 @@ def soap_invoice():
                     {
                         "payload_bytes": len(raw_bytes),
                         "expanded_bytes": expanded_len,
-                        "peak_memory_kb": round(peak_mem / 1024, 2),
+                        "peak_memory_kb": peak_mem_kb,
                         "elapsed_ms": elapsed_ms,
                     },
                     level="CRITICAL",
@@ -389,6 +469,28 @@ def soap_invoice():
 
         inv = MOCK_INVOICES.get(invoice_id)
         if inv:
+            if mode == "patched" and inv["partnerCode"] != partner_code:
+                write_security_log(
+                    src_ip,
+                    "POST",
+                    "/soap/invoice",
+                    403,
+                    "SOAP_PARTNER_ACCESS_DENIED",
+                    {
+                        "requested_invoice": invoice_id,
+                        "requester_partner": partner_code,
+                        "owner_partner": inv["partnerCode"],
+                        "elapsed_ms": elapsed_ms,
+                    },
+                    level="HIGH",
+                    user_id=partner_code,
+                )
+                return soap_fault_xml(
+                    "soapenv:Client.AccessDenied",
+                    "Forbidden: Partner is not authorized to view this invoice.",
+                    403,
+                )
+
             inner = (
                 "<pay:GetInvoiceResponse>"
                 f"<pay:invoiceId>{escape(invoice_id)}</pay:invoiceId>"
@@ -399,38 +501,6 @@ def soap_invoice():
                 f"<pay:settledAt>{inv['settledAt']}</pay:settledAt>"
                 "</pay:GetInvoiceResponse>"
             )
-        else:
-            # Classic In-band XXE reflection in error/lookup response when vulnerable
-            safe_preview = invoice_id if expanded_len <= 4096 else (
-                f"{invoice_id[:256]}... [TRUNCATED expanded_length={expanded_len} chars, "
-                f"peak_mem_kb={round(peak_mem/1024,2)}, elapsed_ms={elapsed_ms}]"
-            )
-            inner = (
-                "<pay:GetInvoiceResponse>"
-                f"<pay:invoiceId>{escape(safe_preview)}</pay:invoiceId>"
-                "<pay:status>NOT_FOUND</pay:status>"
-                f"<pay:message>Invoice '{escape(safe_preview)}' was not found for partner {escape(partner_code)}</pay:message>"
-                "</pay:GetInvoiceResponse>"
-            )
-            if mode == "vulnerable" and not has_entity:
-                write_security_log(
-                    src_ip,
-                    "POST",
-                    "/soap/invoice",
-                    200,
-                    "SOAP_INVOICE_LOOKUP",
-                    {"invoiceId": invoice_id[:128], "found": False, "elapsed_ms": elapsed_ms},
-                )
-            elif mode == "patched":
-                write_security_log(
-                    src_ip,
-                    "POST",
-                    "/soap/invoice",
-                    200,
-                    "SOAP_INVOICE_LOOKUP",
-                    {"invoiceId": invoice_id, "found": False, "elapsed_ms": elapsed_ms},
-                )
-        if inv:
             write_security_log(
                 src_ip,
                 "POST",
@@ -438,6 +508,44 @@ def soap_invoice():
                 200,
                 "SOAP_INVOICE_LOOKUP",
                 {"invoiceId": invoice_id, "found": True, "elapsed_ms": elapsed_ms},
+                user_id=partner_code,
+            )
+            return soap_response_xml(inner)
+
+        # Classic In-band XXE reflection in error/lookup response when vulnerable
+        safe_preview = (
+            invoice_id
+            if expanded_len <= 4096
+            else (
+                f"{invoice_id[:256]}... [TRUNCATED expanded_length={expanded_len} chars, "
+                f"peak_mem_kb={peak_mem_kb}, elapsed_ms={elapsed_ms}]"
+            )
+        )
+        inner = (
+            "<pay:GetInvoiceResponse>"
+            f"<pay:invoiceId>{escape(safe_preview)}</pay:invoiceId>"
+            "<pay:status>NOT_FOUND</pay:status>"
+            f"<pay:message>Invoice '{escape(safe_preview)}' was not found for partner {escape(partner_code)}</pay:message>"
+            "</pay:GetInvoiceResponse>"
+        )
+        if mode == "vulnerable" and not has_entity:
+            write_security_log(
+                src_ip,
+                "POST",
+                "/soap/invoice",
+                200,
+                "SOAP_INVOICE_LOOKUP",
+                {"invoiceId": invoice_id[:128], "found": False, "elapsed_ms": elapsed_ms},
+            )
+        elif mode == "patched":
+            write_security_log(
+                src_ip,
+                "POST",
+                "/soap/invoice",
+                200,
+                "SOAP_INVOICE_LOOKUP",
+                {"invoiceId": invoice_id, "found": False, "elapsed_ms": elapsed_ms},
+                user_id=partner_code,
             )
         return soap_response_xml(inner)
 

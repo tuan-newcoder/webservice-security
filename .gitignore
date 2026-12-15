@@ -1,16 +1,17 @@
 # Dependencies & Python cache
 node_modules/
+.venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
 
 # Environment & local runtime state
 .env
 .lab_pids.json
 
 # Generated logs & local SQLite database
-logs/*.log
-logs/*.jsonl
-services/rest-service/data/*.db
+logs/
+services/rest-service/data/*.db*
 
 # OS / Editor
 .DS_Store

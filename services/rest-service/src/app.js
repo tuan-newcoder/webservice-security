@@ -6,7 +6,7 @@ const Joi = require("joi");
 const bcrypt = require("bcryptjs");
 const swaggerUi = require("swagger-ui-express");
 const { v4: uuidv4 } = require("uuid");
-const { initDatabase, resetDatabase } = require("./db");
+const { initDatabase } = require("./db");
 const openApiDoc = require("./openapi.json");
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -19,12 +19,78 @@ const JWT_STRONG_SECRET =
   "PayHub_2026_SuperStrong_256Bit_HMAC_Secret_Key_DoNotHardcode_9xK7mP2qR8vL!";
 const JWT_ISSUER = process.env.JWT_ISSUER || "payhub-auth-service";
 
+if (SECURITY_MODE === "patched" && JWT_STRONG_SECRET.length < 32) {
+  console.warn(
+    "[rest-api-service] WARNING: JWT_STRONG_SECRET is shorter than 32 characters; use >= 256-bit secret in patched mode."
+  );
+}
+
+// Precomputed dummy bcrypt hash to equalize timing when username does not exist
+const DUMMY_BCRYPT_HASH = bcrypt.hashSync("payhub-dummy-timing-guard", 10);
+
 const APP_LOG_PATH =
   process.env.APP_LOG_PATH ||
   path.join(__dirname, "..", "..", "..", "logs", "app_security.jsonl");
 
+fs.mkdirSync(path.dirname(APP_LOG_PATH), { recursive: true });
+let logFd = fs.openSync(APP_LOG_PATH, "a");
+
 const db = initDatabase();
+
+// Cached prepared statements for hot query paths
+const stmts = {
+  findUserByUsername: db.prepare(
+    "SELECT id, public_id, username, password_hash, full_name, email, phone, role, balance, failed_attempts, locked_until FROM users WHERE username = ?"
+  ),
+  findUserByIdPublic: db.prepare(
+    "SELECT public_id, username, full_name, email, phone, role, balance, created_at FROM users WHERE id = ?"
+  ),
+  findUserByIdFull: db.prepare(
+    "SELECT id, public_id, username, full_name, email, phone, role, balance, created_at FROM users WHERE id = ?"
+  ),
+  findUserRoleById: db.prepare("SELECT role FROM users WHERE id = ?"),
+  findRevokedToken: db.prepare("SELECT jti FROM revoked_tokens WHERE jti = ?"),
+  insertRevokedToken: db.prepare(
+    "INSERT OR IGNORE INTO revoked_tokens (jti, revoked_at, expires_at) VALUES (?, ?, ?)"
+  ),
+  purgeExpiredRevoked: db.prepare(
+    "DELETE FROM revoked_tokens WHERE expires_at > 0 AND expires_at < ?"
+  ),
+  updateLoginFails: db.prepare(
+    "UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?"
+  ),
+  resetLoginFails: db.prepare(
+    "UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?"
+  ),
+  findAllTxs: db.prepare("SELECT * FROM transactions ORDER BY id ASC"),
+  findUserTxs: db.prepare(
+    "SELECT * FROM transactions WHERE owner_id = ? ORDER BY id ASC"
+  ),
+  findTxById: db.prepare("SELECT * FROM transactions WHERE id = ?"),
+  findTxByPublicId: db.prepare("SELECT * FROM transactions WHERE public_id = ?"),
+  findSenderById: db.prepare(
+    "SELECT id, username, balance FROM users WHERE id = ?"
+  ),
+  findRecipientByUsername: db.prepare(
+    "SELECT id, username FROM users WHERE username = ?"
+  ),
+  debitUserAtomic: db.prepare(
+    "UPDATE users SET balance = balance - ? WHERE id = ? AND balance >= ?"
+  ),
+  creditUser: db.prepare("UPDATE users SET balance = balance + ? WHERE id = ?"),
+  maxTxId: db.prepare(
+    "SELECT COALESCE(MAX(id), 1000) AS max_id FROM transactions"
+  ),
+  insertTx: db.prepare(
+    "INSERT INTO transactions (id, public_id, owner_id, sender_account, receiver_account, amount, currency, status, secret_memo, created_at) VALUES (?, ?, ?, ?, ?, ?, 'VND', 'COMPLETED', ?, ?)"
+  ),
+  findAuditUsers: db.prepare(
+    "SELECT id, public_id, username, full_name, email, role, balance FROM users ORDER BY id ASC"
+  ),
+};
+
 const app = express();
+app.disable("x-powered-by");
 app.use(express.json({ limit: "512kb" }));
 
 function getClientIp(req) {
@@ -43,10 +109,10 @@ function writeSecurityLog({
   user_id = "anonymous",
   detail = {},
 }) {
-  fs.mkdirSync(path.dirname(APP_LOG_PATH), { recursive: true });
   const record = {
     timestamp: new Date().toISOString(),
     service: "rest-api-service",
+    tx_id: req.headers["x-gateway-tx-id"] || null,
     level,
     src_ip: getClientIp(req),
     user_id: String(user_id),
@@ -57,12 +123,20 @@ function writeSecurityLog({
     security_mode: SECURITY_MODE,
     detail,
   };
-  fs.appendFileSync(APP_LOG_PATH, JSON.stringify(record) + "\n", "utf8");
+  const line = JSON.stringify(record) + "\n";
+  try {
+    fs.writeSync(logFd, line, null, "utf8");
+  } catch {
+    fs.mkdirSync(path.dirname(APP_LOG_PATH), { recursive: true });
+    logFd = fs.openSync(APP_LOG_PATH, "a");
+    fs.writeSync(logFd, line, null, "utf8");
+  }
 }
 
 function decodeJwtPart(b64u) {
   const normalized = b64u.replace(/-/g, "+").replace(/_/g, "/");
-  const pad = normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
+  const pad =
+    normalized.length % 4 === 0 ? "" : "=".repeat(4 - (normalized.length % 4));
   return JSON.parse(Buffer.from(normalized + pad, "base64").toString("utf8"));
 }
 
@@ -127,7 +201,9 @@ function authenticateJwt(req, res, next) {
 
     // VULNERABILITY 2 (API2): Uses weak HMAC secret ('secret123')
     try {
-      const payload = jwt.verify(token, JWT_WEAK_SECRET, { algorithms: ["HS256"] });
+      const payload = jwt.verify(token, JWT_WEAK_SECRET, {
+        algorithms: ["HS256"],
+      });
       req.user = payload;
       return next();
     } catch (err) {
@@ -151,7 +227,9 @@ function authenticateJwt(req, res, next) {
       level: "HIGH",
       detail: { rejected_alg: header.alg, allowed: ["HS256"] },
     });
-    return res.status(401).json({ error: "Unsupported JWT signing algorithm" });
+    return res
+      .status(401)
+      .json({ error: "Unsupported JWT signing algorithm" });
   }
 
   try {
@@ -160,9 +238,7 @@ function authenticateJwt(req, res, next) {
       issuer: JWT_ISSUER,
     });
     if (payload.jti) {
-      const revoked = db
-        .prepare("SELECT jti FROM revoked_tokens WHERE jti = ?")
-        .get(payload.jti);
+      const revoked = stmts.findRevokedToken.get(payload.jti);
       if (revoked) {
         writeSecurityLog({
           req,
@@ -321,7 +397,7 @@ app.post("/api/auth/login", (req, res) => {
     }
   }
 
-  // PATCHED MODE: Parameterized Query + bcrypt + Account Lockout
+  // PATCHED MODE: Parameterized Query + constant-time bcrypt + Account Lockout
   const looksLikeSqli = /['";]|--|\b(OR|UNION|SELECT|DROP)\b/i.test(username);
   if (looksLikeSqli) {
     writeSecurityLog({
@@ -334,13 +410,11 @@ app.post("/api/auth/login", (req, res) => {
     });
   }
 
-  const user = db
-    .prepare(
-      "SELECT id, public_id, username, password_hash, full_name, email, phone, role, balance, failed_attempts, locked_until FROM users WHERE username = ?"
-    )
-    .get(username);
+  const user = stmts.findUserByUsername.get(username);
 
   if (!user) {
+    // Equalize bcrypt work to prevent timing-based username enumeration
+    bcrypt.compareSync(password, DUMMY_BCRYPT_HASH);
     writeSecurityLog({
       req,
       status: 401,
@@ -360,7 +434,9 @@ app.post("/api/auth/login", (req, res) => {
       event_type: "ACCOUNT_LOCKED_BLOCKED",
       level: "HIGH",
       user_id: user.username,
-      detail: { locked_remaining_sec: Math.ceil((user.locked_until - nowMs) / 1000) },
+      detail: {
+        locked_remaining_sec: Math.ceil((user.locked_until - nowMs) / 1000),
+      },
     });
     return res.status(423).json({
       error: "Account temporarily locked due to multiple failed login attempts",
@@ -371,11 +447,7 @@ app.post("/api/auth/login", (req, res) => {
   if (!validPwd) {
     const newFails = user.failed_attempts + 1;
     const lockUntil = newFails >= 5 ? nowMs + 5 * 60 * 1000 : 0;
-    db.prepare("UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?").run(
-      newFails,
-      lockUntil,
-      user.id
-    );
+    stmts.updateLoginFails.run(newFails, lockUntil, user.id);
     writeSecurityLog({
       req,
       status: lockUntil ? 423 : 401,
@@ -392,7 +464,7 @@ app.post("/api/auth/login", (req, res) => {
     return res.status(401).json({ error: "Invalid username or password" });
   }
 
-  db.prepare("UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?").run(user.id);
+  stmts.resetLoginFails.run(user.id);
 
   const token = jwt.sign(
     {
@@ -429,12 +501,12 @@ app.post("/api/auth/login", (req, res) => {
 });
 
 app.post("/api/auth/logout", authenticateJwt, (req, res) => {
+  const nowMs = Date.now();
   if (req.user?.jti) {
-    db.prepare("INSERT OR IGNORE INTO revoked_tokens (jti, revoked_at) VALUES (?, ?)").run(
-      req.user.jti,
-      new Date().toISOString()
-    );
+    const expMs = req.user.exp ? req.user.exp * 1000 : nowMs + 15 * 60 * 1000;
+    stmts.insertRevokedToken.run(req.user.jti, new Date(nowMs).toISOString(), expMs);
   }
+  stmts.purgeExpiredRevoked.run(nowMs);
   writeSecurityLog({
     req,
     status: 200,
@@ -454,11 +526,10 @@ const patchedProfileSchema = Joi.object({
 }).options({ abortEarly: false, allowUnknown: false });
 
 app.get("/api/users/profile", authenticateJwt, (req, res) => {
-  const user = db
-    .prepare(
-      "SELECT id, public_id, username, full_name, email, phone, role, balance, created_at FROM users WHERE id = ?"
-    )
-    .get(req.user.id);
+  const user =
+    SECURITY_MODE === "patched"
+      ? stmts.findUserByIdPublic.get(req.user.id)
+      : stmts.findUserByIdFull.get(req.user.id);
   if (!user) {
     return res.status(404).json({ error: "User not found" });
   }
@@ -489,19 +560,29 @@ app.put("/api/users/profile", authenticateJwt, (req, res) => {
       return res.status(400).json({ error: "No fields provided" });
     }
     params.push(req.user.id);
-    db.prepare(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`).run(...params);
+    db.prepare(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`).run(
+      ...params
+    );
 
     const updated = db
-      .prepare("SELECT id, public_id, username, full_name, email, phone, role, balance FROM users WHERE id = ?")
+      .prepare(
+        "SELECT id, public_id, username, full_name, email, phone, role, balance FROM users WHERE id = ?"
+      )
       .get(req.user.id);
 
     writeSecurityLog({
       req,
       status: 200,
-      event_type: elevatedFields.length > 0 ? "MASS_ASSIGNMENT_EXPLOIT_SUCCEEDED" : "PROFILE_UPDATED",
+      event_type:
+        elevatedFields.length > 0
+          ? "MASS_ASSIGNMENT_EXPLOIT_SUCCEEDED"
+          : "PROFILE_UPDATED",
       level: elevatedFields.length > 0 ? "CRITICAL" : "INFO",
       user_id: req.user.username,
-      detail: { modified_fields: Object.keys(body), sensitive_fields: elevatedFields },
+      detail: {
+        modified_fields: Object.keys(body),
+        sensitive_fields: elevatedFields,
+      },
     });
 
     return res.json({ message: "Profile updated", profile: updated });
@@ -516,7 +597,10 @@ app.put("/api/users/profile", authenticateJwt, (req, res) => {
     writeSecurityLog({
       req,
       status: 400,
-      event_type: forbiddenKeys.length > 0 ? "MASS_ASSIGNMENT_ATTEMPT" : "DTO_VALIDATION_FAILED",
+      event_type:
+        forbiddenKeys.length > 0
+          ? "MASS_ASSIGNMENT_ATTEMPT"
+          : "DTO_VALIDATION_FAILED",
       level: forbiddenKeys.length > 0 ? "HIGH" : "WARN",
       user_id: req.user.username,
       detail: {
@@ -537,13 +621,19 @@ app.put("/api/users/profile", authenticateJwt, (req, res) => {
     params.push(v);
   }
   if (fields.length === 0) {
-    return res.status(400).json({ error: "Provide at least one allowed field (full_name, email, phone)" });
+    return res.status(400).json({
+      error: "Provide at least one allowed field (full_name, email, phone)",
+    });
   }
   params.push(req.user.id);
-  db.prepare(`UPDATE users SET ${fields.join(", ")} WHERE id = ?`).run(...params);
+  db.prepare(`UPDATE users SET ${fields.join(", ")} WHERE id = ?`).run(
+    ...params
+  );
 
   const updated = db
-    .prepare("SELECT public_id, username, full_name, email, phone, role, balance FROM users WHERE id = ?")
+    .prepare(
+      "SELECT public_id, username, full_name, email, phone, role, balance FROM users WHERE id = ?"
+    )
     .get(req.user.id);
 
   writeSecurityLog({
@@ -561,8 +651,8 @@ app.put("/api/users/profile", authenticateJwt, (req, res) => {
 app.get("/api/transactions", authenticateJwt, (req, res) => {
   const rows =
     req.user.role === "admin"
-      ? db.prepare("SELECT * FROM transactions ORDER BY id ASC").all()
-      : db.prepare("SELECT * FROM transactions WHERE owner_id = ? ORDER BY id ASC").all(req.user.id);
+      ? stmts.findAllTxs.all()
+      : stmts.findUserTxs.all(req.user.id);
   return res.json({ count: rows.length, transactions: rows });
 });
 
@@ -570,8 +660,8 @@ app.get("/api/transactions/:id", authenticateJwt, (req, res) => {
   const param = req.params.id;
   const isNumeric = /^[0-9]+$/.test(param);
   const tx = isNumeric
-    ? db.prepare("SELECT * FROM transactions WHERE id = ?").get(Number(param))
-    : db.prepare("SELECT * FROM transactions WHERE public_id = ?").get(param);
+    ? stmts.findTxById.get(Number(param))
+    : stmts.findTxByPublicId.get(param);
 
   if (!tx) {
     writeSecurityLog({
@@ -594,7 +684,11 @@ app.get("/api/transactions/:id", authenticateJwt, (req, res) => {
       event_type: unauthorized ? "BOLA_DATA_EXPOSURE" : "TX_VIEWED",
       level: unauthorized ? "CRITICAL" : "INFO",
       user_id: req.user.username,
-      detail: { requested_id: param, actual_owner_id: tx.owner_id, requester_id: req.user.id },
+      detail: {
+        requested_id: param,
+        actual_owner_id: tx.owner_id,
+        requester_id: req.user.id,
+      },
     });
     return res.json({ transaction: tx });
   }
@@ -628,58 +722,92 @@ app.get("/api/transactions/:id", authenticateJwt, (req, res) => {
   return res.json({ transaction: tx });
 });
 
+const transferSchema = Joi.object({
+  to_username: Joi.string().alphanum().min(2).max(32).required(),
+  amount: Joi.number().integer().min(1000).max(100000000).required(),
+  memo: Joi.string().max(120).default("Internal transfer"),
+});
+
 app.post("/api/transactions/transfer", authenticateJwt, (req, res) => {
-  const schema = Joi.object({
-    to_username: Joi.string().alphanum().min(2).max(32).required(),
-    amount: Joi.number().integer().min(1000).max(100000000).required(),
-    memo: Joi.string().max(120).default("Internal transfer"),
-  });
-  const { error, value } = schema.validate(req.body || {});
+  const { error, value } = transferSchema.validate(req.body || {});
   if (error) {
     return res.status(400).json({ error: error.details[0].message });
   }
 
-  const sender = db.prepare("SELECT * FROM users WHERE id = ?").get(req.user.id);
-  const receiver = db.prepare("SELECT * FROM users WHERE username = ?").get(value.to_username);
-  if (!sender || !receiver || sender.id === receiver.id) {
-    return res.status(400).json({ error: "Invalid sender or recipient" });
-  }
-  if (sender.balance < value.amount) {
-    return res.status(400).json({ error: "Insufficient funds" });
-  }
+  let nextId;
+  let pubId;
+  let newBalance;
+  let senderUsername;
+  let receiverUsername;
 
-  db.prepare("UPDATE users SET balance = balance - ? WHERE id = ?").run(value.amount, sender.id);
-  db.prepare("UPDATE users SET balance = balance + ? WHERE id = ?").run(value.amount, receiver.id);
+  db.exec("BEGIN IMMEDIATE");
+  let txOpen = true;
+  try {
+    const sender = stmts.findSenderById.get(req.user.id);
+    const receiver = stmts.findRecipientByUsername.get(value.to_username);
+    if (!sender || !receiver || sender.id === receiver.id) {
+      db.exec("ROLLBACK");
+      txOpen = false;
+      return res.status(400).json({ error: "Invalid sender or recipient" });
+    }
 
-  const maxRow = db.prepare("SELECT COALESCE(MAX(id), 1000) AS max_id FROM transactions").get();
-  const nextId = maxRow.max_id + 1;
-  const pubId = uuidv4();
-  db.prepare(
-    "INSERT INTO transactions (id, public_id, owner_id, sender_account, receiver_account, amount, currency, status, secret_memo, created_at) VALUES (?, ?, ?, ?, ?, ?, 'VND', 'COMPLETED', ?, ?)"
-  ).run(
-    nextId,
-    pubId,
-    sender.id,
-    `PAYHUB-${sender.username.toUpperCase()}`,
-    `PAYHUB-${receiver.username.toUpperCase()}`,
-    value.amount,
-    value.memo,
-    new Date().toISOString()
-  );
+    const debited = stmts.debitUserAtomic.run(
+      value.amount,
+      sender.id,
+      value.amount
+    );
+    if (debited.changes !== 1) {
+      db.exec("ROLLBACK");
+      txOpen = false;
+      return res.status(400).json({ error: "Insufficient funds" });
+    }
+
+    stmts.creditUser.run(value.amount, receiver.id);
+
+    const maxRow = stmts.maxTxId.get();
+    nextId = maxRow.max_id + 1;
+    pubId = uuidv4();
+    senderUsername = sender.username;
+    receiverUsername = receiver.username;
+
+    stmts.insertTx.run(
+      nextId,
+      pubId,
+      sender.id,
+      `PAYHUB-${sender.username.toUpperCase()}`,
+      `PAYHUB-${receiver.username.toUpperCase()}`,
+      value.amount,
+      value.memo,
+      new Date().toISOString()
+    );
+
+    newBalance = stmts.findSenderById.get(sender.id).balance;
+    db.exec("COMMIT");
+    txOpen = false;
+  } catch (err) {
+    if (txOpen) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {
+        // ignore rollback error
+      }
+    }
+    throw err;
+  }
 
   writeSecurityLog({
     req,
     status: 201,
     event_type: "TRANSFER_COMPLETED",
-    user_id: sender.username,
-    detail: { to: receiver.username, amount: value.amount, tx_id: nextId },
+    user_id: senderUsername,
+    detail: { to: receiverUsername, amount: value.amount, tx_id: nextId },
   });
 
   return res.status(201).json({
     message: "Transfer successful",
     transaction_id: nextId,
     public_id: pubId,
-    new_balance: sender.balance - value.amount,
+    new_balance: newBalance,
   });
 });
 
@@ -688,7 +816,7 @@ app.get("/api/admin/audit", authenticateJwt, (req, res) => {
   // Check both JWT role AND (in patched mode) live DB role so stale/elevated tokens can't bypass DB state
   let effectiveRole = req.user.role;
   if (SECURITY_MODE === "patched" && req.user.id) {
-    const dbUser = db.prepare("SELECT role FROM users WHERE id = ?").get(req.user.id);
+    const dbUser = stmts.findUserRoleById.get(req.user.id);
     if (!dbUser || dbUser.role !== "admin") {
       effectiveRole = dbUser ? dbUser.role : "none";
     }
@@ -703,12 +831,12 @@ app.get("/api/admin/audit", authenticateJwt, (req, res) => {
       user_id: req.user.username || "unknown",
       detail: { role: effectiveRole },
     });
-    return res.status(403).json({ error: "Forbidden: Administrator role required" });
+    return res
+      .status(403)
+      .json({ error: "Forbidden: Administrator role required" });
   }
 
-  const users = db
-    .prepare("SELECT id, public_id, username, full_name, email, role, balance FROM users ORDER BY id ASC")
-    .all();
+  const users = stmts.findAuditUsers.all();
 
   writeSecurityLog({
     req,
@@ -726,8 +854,39 @@ app.get("/api/admin/audit", authenticateJwt, (req, res) => {
   });
 });
 
-app.listen(PORT, BIND_HOST, () => {
+// 404 fallback for unknown API routes
+app.use((_req, res) => {
+  res.status(404).json({ error: "Endpoint not found" });
+});
+
+// JSON parse error & safe global error handler (never leaks stack traces)
+app.use((err, _req, res, _next) => {
+  if (err && err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Malformed JSON request body" });
+  }
+  return res.status(500).json({ error: "Internal server error" });
+});
+
+const server = app.listen(PORT, BIND_HOST, () => {
   console.log(
     `[rest-api-service] Listening on http://${BIND_HOST}:${PORT} (SECURITY_MODE=${SECURITY_MODE})`
   );
 });
+
+function shutdown() {
+  server.close();
+  try {
+    db.close();
+  } catch {
+    // ignore close errors
+  }
+  try {
+    fs.closeSync(logFd);
+  } catch {
+    // ignore close errors
+  }
+  process.exit(0);
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

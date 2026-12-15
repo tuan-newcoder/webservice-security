@@ -12,6 +12,10 @@ function initDatabase() {
   const db = new DatabaseSync(DEFAULT_DB_PATH);
 
   db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    PRAGMA busy_timeout = 5000;
+
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       public_id TEXT NOT NULL UNIQUE,
@@ -42,11 +46,22 @@ function initDatabase() {
       FOREIGN KEY (owner_id) REFERENCES users(id)
     );
 
+    CREATE INDEX IF NOT EXISTS idx_transactions_owner_id
+      ON transactions(owner_id);
+
     CREATE TABLE IF NOT EXISTS revoked_tokens (
       jti TEXT PRIMARY KEY,
-      revoked_at TEXT NOT NULL
+      revoked_at TEXT NOT NULL,
+      expires_at INTEGER NOT NULL DEFAULT 0
     );
   `);
+
+  const cols = db.prepare("PRAGMA table_info(revoked_tokens)").all();
+  if (!cols.some((c) => c.name === "expires_at")) {
+    db.exec(
+      "ALTER TABLE revoked_tokens ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0;"
+    );
+  }
 
   const userCount = db.prepare("SELECT COUNT(*) AS cnt FROM users").get().cnt;
   if (userCount === 0) {

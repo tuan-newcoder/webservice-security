@@ -18,7 +18,13 @@ services:
       - SSL_PORT=8443
       - PROXY=1
       - BACKEND=http://rest-api-service:3000
+      - NGINX_ENVSUBST_FILTER=^RATE_LIMIT_
+      - RATE_LIMIT_DRY_RUN=${RATE_LIMIT_DRY_RUN:-on}
       - MODSEC_RULE_ENGINE=${WAF_MODE:-DetectionOnly}
+      - MODSEC_AUDIT_ENGINE=RelevantOnly
+      - MODSEC_AUDIT_LOG=/var/log/payhub/modsec_audit.jsonl
+      - MODSEC_AUDIT_LOG_FORMAT=JSON
+      - MODSEC_AUDIT_LOG_TYPE=Serial
       - PARANOIA=2
       - ANOMALY_INBOUND=5
       - ANOMALY_OUTBOUND=4
@@ -29,8 +35,14 @@ services:
       - ./edge-gateway/certs:/etc/nginx/certs:ro
       - shared_logs:/var/log/payhub
     depends_on:
-      - rest-api-service
-      - soap-xml-service
+      rest-api-service:
+        condition: service_healthy
+      soap-xml-service:
+        condition: service_healthy
+      siem-soc-light:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
     networks:
       - dmz_net
       - internal_net
@@ -56,6 +68,14 @@ services:
     volumes:
       - rest_data:/app/data
       - shared_logs:/var/log/payhub
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
     networks:
       - internal_net
       - monitor_net
@@ -72,9 +92,18 @@ services:
     environment:
       - PORT=3001
       - SECURITY_MODE=${SECURITY_MODE:-vulnerable}
+      - SOAP_PARTNER_KEY=${SOAP_PARTNER_KEY:-PARTNER_LAB_KEY}
       - APP_LOG_PATH=/var/log/payhub/app_security.jsonl
     volumes:
       - shared_logs:/var/log/payhub
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3001/soap/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
     networks:
       - internal_net
       - monitor_net
@@ -100,6 +129,14 @@ services:
       - LOG_DIR=/var/log/payhub
     volumes:
       - shared_logs:/var/log/payhub:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/siem/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
     networks:
       - monitor_net
     restart: unless-stopped
@@ -118,6 +155,7 @@ services:
       - SPLUNK_START_ARGS=--accept-license
       - SPLUNK_PASSWORD=PayHubSoc2026!ChangeMe
     volumes:
+      - ./siem-monitoring/splunk/inputs.conf:/opt/splunk/etc/apps/search/local/inputs.conf:ro
       - ./siem-monitoring/splunk/props.conf:/opt/splunk/etc/apps/search/local/props.conf:ro
       - ./siem-monitoring/splunk/savedsearches.conf:/opt/splunk/etc/apps/search/local/savedsearches.conf:ro
       - shared_logs:/var/log/payhub:ro

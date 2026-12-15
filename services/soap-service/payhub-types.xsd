@@ -25,6 +25,20 @@
     </xs:complexType>
   </xs:element>
 
+  <xs:element name="GetInvoiceResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="invoiceId" type="xs:string"/>
+        <xs:element name="partnerCode" type="xs:string" minOccurs="0"/>
+        <xs:element name="amount" type="xs:string" minOccurs="0"/>
+        <xs:element name="currency" type="xs:string" minOccurs="0"/>
+        <xs:element name="status" type="xs:string"/>
+        <xs:element name="settledAt" type="xs:string" minOccurs="0"/>
+        <xs:element name="message" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
   <xs:element name="VerifyTransactionRequest">
     <xs:complexType>
       <xs:sequence>
@@ -41,6 +55,16 @@
     </xs:complexType>
   </xs:element>
 
+  <xs:element name="VerifyTransactionResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="transactionRef" type="xs:string"/>
+        <xs:element name="verificationStatus" type="xs:string"/>
+        <xs:element name="ledgerAmount" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
   <xs:element name="ImportReportRequest">
     <xs:complexType>
       <xs:sequence>
@@ -48,6 +72,16 @@
         <xs:element name="batchId" type="xs:string"/>
         <xs:element name="recordCount" type="xs:positiveInteger"/>
         <xs:element name="checksum" type="xs:string"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="ImportReportResponse">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="batchId" type="xs:string"/>
+        <xs:element name="accepted" type="xs:boolean"/>
+        <xs:element name="processedRecords" type="xs:string"/>
       </xs:sequence>
     </xs:complexType>
   </xs:element>

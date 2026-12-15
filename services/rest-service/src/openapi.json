@@ -46,7 +46,18 @@
         "responses": {
           "200": { "description": "Đăng nhập thành công, trả về JWT" },
           "401": { "description": "Sai thông tin đăng nhập" },
+          "423": { "description": "Tài khoản bị khóa tạm thời do đăng nhập sai nhiều lần" },
           "429": { "description": "Vượt quá giới hạn tần suất (Rate Limiting)" }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Đăng xuất và thu hồi JWT Access Token hiện tại (jti revocation)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Đăng xuất và thu hồi token thành công" },
+          "401": { "description": "Thiếu hoặc token không hợp lệ" }
         }
       }
     },
@@ -103,7 +114,7 @@
     },
     "/api/transactions/transfer": {
       "post": {
-        "summary": "Chuyển tiền nội bộ giữa các tài khoản PayHub",
+        "summary": "Chuyển tiền nội bộ giữa các tài khoản PayHub (Atomic Transaction)",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
@@ -115,12 +126,17 @@
                   "to_username": { "type": "string", "example": "bob" },
                   "amount": { "type": "integer", "example": 100000 },
                   "memo": { "type": "string", "example": "Chuyển tiền thực nghiệm" }
-                }
+                },
+                "required": ["to_username", "amount"]
               }
             }
           }
         },
-        "responses": { "200": { "description": "Chuyển tiền thành công" } }
+        "responses": {
+          "201": { "description": "Chuyển tiền thành công" },
+          "400": { "description": "Tham số không hợp lệ hoặc số dư không đủ" },
+          "401": { "description": "Chưa xác thực" }
+        }
       }
     },
     "/api/admin/audit": {

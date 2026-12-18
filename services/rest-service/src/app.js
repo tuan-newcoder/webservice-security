@@ -265,48 +265,36 @@ function authenticateJwt(req, res, next) {
   }
 }
 
-// Swagger UI & Portal
+// Swagger UI & Interactive Web Demo Portal
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDoc));
 
-app.get("/", (_req, res) => {
-  res.type("html").send(`<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <title>PayHub Core RESTful API</title>
-  <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 40px; }
-    .card { max-width: 820px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 28px; }
-    h1 { margin-top: 0; color: #38bdf8; }
-    .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; }
-    .vuln { background: #991b1b; color: #fecaca; }
-    .patched { background: #065f46; color: #a7f3d0; }
-    code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
-    a { color: #38bdf8; }
-    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #334155; font-size: 14px; }
-    th { color: #94a3b8; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>PayHub E-Wallet & Commerce Core API</h1>
-    <p>Trạng thái hệ thống:
-      <span class="badge ${SECURITY_MODE === "patched" ? "patched" : "vuln"}">
-        SECURITY_MODE=${SECURITY_MODE.toUpperCase()}
-      </span>
-    </p>
-    <p>Tài liệu OpenAPI 3.0 tương tác: <a href="/api-docs">/api-docs (Swagger UI)</a></p>
-    <table>
-      <tr><th>Endpoint</th><th>Method</th><th>Chức năng</th><th>Kịch bản Lab</th></tr>
-      <tr><td><code>/api/auth/login</code></td><td>POST</td><td>Đăng nhập cấp JWT</td><td>SQLi, Weak Secret, Brute-force</td></tr>
-      <tr><td><code>/api/transactions/:id</code></td><td>GET</td><td>Chi tiết giao dịch</td><td>BOLA / IDOR (OWASP API1)</td></tr>
-      <tr><td><code>/api/users/profile</code></td><td>PUT</td><td>Cập nhật hồ sơ</td><td>Mass Assignment (OWASP API3)</td></tr>
-      <tr><td><code>/api/admin/audit</code></td><td>GET</td><td>Nhật ký quản trị</td><td>JWT alg:none / Forgery (API2)</td></tr>
-    </table>
-  </div>
-</body>
-</html>`);
+const PORTAL_HTML = fs.readFileSync(path.join(__dirname, "portal.html"), "utf8");
+const PORTAL_JS = fs.readFileSync(path.join(__dirname, "portal.js"), "utf8");
+const PORTAL_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
+app.get("/portal.js", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Security-Policy", PORTAL_CSP);
+  res.type("application/javascript; charset=utf-8").send(PORTAL_JS);
+});
+
+const SPA_ROUTES = [
+  "/",
+  "/login",
+  "/wallet",
+  "/transfer",
+  "/transactions",
+  "/transactions/:id",
+  "/invoices",
+  "/profile",
+  "/admin",
+];
+
+app.get(SPA_ROUTES, (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Security-Policy", PORTAL_CSP);
+  res.type("html").send(PORTAL_HTML);
 });
 
 app.get("/api/health", (_req, res) => {

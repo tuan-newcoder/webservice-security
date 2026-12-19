@@ -66,11 +66,13 @@ docker compose up -d --build
 SECURITY_MODE=patched WAF_MODE=On RATE_LIMIT_DRY_RUN=off docker compose up -d
 ```
 
-## 3. Địa chỉ truy cập Lab
-- **HTTPS Edge Gateway (Điểm vào duy nhất)**: `https://127.0.0.1:8443`
+## 3. Địa chỉ truy cập Lab & Quy trình Demo trong suốt
+- **PayHub Ví điện tử Web App (SPA trong suốt)**: `https://127.0.0.1:8443` (`/login`, `/wallet`, `/transfer`, `/transactions/:id`, `/invoices`, `/profile`, `/admin`)
 - **OpenAPI / Swagger UI**: `https://127.0.0.1:8443/api-docs`
 - **SOAP WSDL**: `https://127.0.0.1:8443/soap/wsdl` (ở chế độ `patched` yêu cầu header `X-Partner-Key`)
-- **SIEM SOC Dashboard**: `http://127.0.0.1:8000` (hoặc `https://127.0.0.1:8443/soc/`)
+- **SIEM SOC Dashboard (tách biệt với Web người dùng)**: `http://127.0.0.1:8000` (hoặc `https://127.0.0.1:8443/soc/`)
+
+> Tài khoản người dùng mẫu khi demo trên giao diện thật: `alice / Alice@123`, `bob / Bob@456`, `charlie / 123456`, `admin / Admin@PayHub2026`. Hóa đơn đối tác SOAP mẫu: `BANK_VN_01` / `INV-2026-001`.
 
 ## 4. Danh mục 6 kịch bản thực nghiệm & Phòng thủ Nâng cao (OWASP API Top 10 2023)
 1. **XXE (`01_xxe_attack.py`)**: Đọc tệp sandbox nội bộ trên SOAP/XML service; chặn bằng ModSecurity Rule `999100`/`999101`, tắt DTD & XSD Schema, đồng thời xác thực `X-Partner-Key` và quyền sở hữu `partnerCode`.

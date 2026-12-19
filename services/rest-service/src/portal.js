@@ -511,13 +511,15 @@
             submitBtn.disabled = true;
             submitBtn.textContent = "Đang xử lý...";
             try {
+              const payload = {
+                to_username: toInput.value.trim(),
+                amount: Number(amountInput.value),
+              };
+              const memoVal = memoInput.value.trim();
+              if (memoVal) payload.memo = memoVal;
               const res = await apiJson("/api/transactions/transfer", {
                 method: "POST",
-                body: JSON.stringify({
-                  to_username: toInput.value.trim(),
-                  amount: Number(amountInput.value),
-                  memo: memoInput.value.trim(),
-                }),
+                body: JSON.stringify(payload),
               });
               if (res.ok) {
                 if (res.data.new_balance !== undefined) {
@@ -777,16 +779,18 @@
             submitBtn.disabled = true;
             submitBtn.textContent = "Đang lưu...";
             try {
+              const payload = {
+                full_name: fullNameInput.value.trim(),
+                email: emailInput.value.trim(),
+              };
+              const phoneVal = phoneInput.value.trim();
+              if (phoneVal) payload.phone = phoneVal;
               const res = await apiJson("/api/users/profile", {
                 method: "PUT",
-                body: JSON.stringify({
-                  full_name: fullNameInput.value.trim(),
-                  email: emailInput.value.trim(),
-                  phone: phoneInput.value.trim(),
-                }),
+                body: JSON.stringify(payload),
               });
               if (res.ok && res.data && res.data.profile) {
-                state.user = res.data.profile;
+                state.user = Object.assign({}, state.user, res.data.profile);
                 fillSummary(state.user);
                 renderNavbar("/profile");
                 msgSlot.replaceChildren(
@@ -1000,17 +1004,25 @@
       const msg =
         (res.data && (res.data.error || res.data.message)) ||
         "Bạn không có quyền truy cập trang quản trị hệ thống.";
+      const fallbackLink = res.status === 401
+        ? el("a", {
+            href: "/login",
+            className: "btn btn-secondary",
+            text: "Đăng nhập lại",
+            "data-route": "1",
+          })
+        : el("a", {
+            href: "/wallet",
+            className: "btn btn-secondary",
+            text: "Quay lại ví",
+            "data-route": "1",
+          });
       root.replaceChildren(
         title,
         sub,
         el("div", { className: "card" }, [
           alertBox("error", msg + " (HTTP " + res.status + ")"),
-          el("a", {
-            href: "/wallet",
-            className: "btn btn-secondary",
-            text: "Quay lại ví",
-            "data-route": "1",
-          }),
+          fallbackLink,
         ])
       );
       return;
@@ -1032,11 +1044,19 @@
       )
     );
 
+    const ab = res.data.accessed_by;
+    const actorText =
+      typeof ab === "string"
+        ? ab
+        : ab && typeof ab === "object"
+          ? (ab.username || "unknown") + " (" + (ab.role || "-") + ")"
+          : "-";
+
     root.replaceChildren(
       title,
       sub,
       el("div", { className: "card" }, [
-        el("div", { className: "alert alert-info", text: "Xác thực bởi: " + (res.data.accessed_by || "-") }),
+        el("div", { className: "alert alert-info", text: "Xác thực bởi: " + actorText }),
         el("table", null, [
           el(
             "thead",

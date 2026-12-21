@@ -30,20 +30,20 @@
         "payload_bytes": 839,
         "request_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE lolz [\n  <!ENTITY lol \"PAYHUB_DOS_\">\n  <!ENTITY lol1 \"&lol;&lol;&lol;&lol;&lol;&lol;\">\n  <!ENTITY lol2 \"&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;\">\n  <!ENTITY lol3 \"&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;\">\n  <!ENTITY lol4 \"&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;\">\n  <!ENTITY lol5 \"&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;\">\n  <!ENTITY lol6 \"&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;\">\n  <!ENTITY lol7 \"&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;\">\n]>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://payhub.vn/partner/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <pay:GetInvoiceRequest>\n      <pay:partnerCode>BANK_VN_01</pay:partnerCode>\n      <pay:invoiceId>&lol7;</pay:invoiceId>\n    </pay:GetInvoiceRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
         "status_code": 200,
-        "elapsed_ms": 236.18,
+        "elapsed_ms": 338.09,
         "exploited": true,
         "blocked": false,
-        "response_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:pay=\"http://payhub.vn/partner/soap\"><soapenv:Header/><soapenv:Body><pay:GetInvoiceResponse><pay:invoiceId>PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAY... [TRUNCATED expanded_length=3079296 chars, peak_mem_kb=12199.96, elapsed_ms=200.39]</pay:invoiceId><pay:status>NOT_FOUND</pay:status><pay:message>Invoice 'PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAY... [TRUNCATED expanded_length=3079296 chars, peak_mem_kb=12199.96, elapsed_ms=200.39]' was not found for partner BANK_VN_01</pay:message></pay:GetInvoiceResponse></soapenv:Body></soapenv:Envelope>"
+        "response_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:pay=\"http://payhub.vn/partner/soap\"><soapenv:Header/><soapenv:Body><pay:GetInvoiceResponse><pay:invoiceId>PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAY... [TRUNCATED expanded_length=3079296 chars, peak_mem_kb=12199.8, elapsed_ms=314.11]</pay:invoiceId><pay:status>NOT_FOUND</pay:status><pay:message>Invoice 'PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAYHUB_DOS_PAY... [TRUNCATED expanded_length=3079296 chars, peak_mem_kb=12199.8, elapsed_ms=314.11]' was not found for partner BANK_VN_01</pay:message></pay:GetInvoiceResponse></soapenv:Body></soapenv:Envelope>"
       },
       "03_jwt_forgery": {
         "scenario": "03_JWT_FORGERY",
         "cracked_secret": "secret123",
         "alg_none": {
-          "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6MSwidXNlcm5hbWUiOiJhbGljZSIsInJvbGUiOiJhZG1pbiJ9.",
+          "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6MiwidXNlcm5hbWUiOiJhbGljZSIsInJvbGUiOiJhZG1pbiJ9.",
           "status_code": 200,
           "exploited": true,
           "blocked": false,
-          "response_body": "{\"message\":\"Confidential Admin Audit Snapshot\",\"accessed_by\":{\"id\":1,\"username\":\"alice\",\"role\":\"admin\"},\"users\":[{\"id\":1,\"public_id\":\"adm-0001-uuid\",\"username\":\"admin\",\"full_name\":\"Quản trị viên PayHub\",\"email\":\"admin@payhub.vn\",\"role\":\"admin\",\"balance\":500000000},{\"id\":2,\"public_id\":\"usr-1001-uuid\",\"username\":\"alice\",\"full_name\":\"Nguyễn Minh Anh\",\"email\":\"alice@payhub.vn\",\"role\":\"user\",\"balance\":25000000},{\"id\":3,\"public_id\":\"usr-1002-uuid\",\"username\":\"bob\",\"full_name\":\"Trần Quốc Bảo\",\"email\":\"bob@payhub.vn\",\"role\":\"user\",\"balance\":18500000},{\"id\":4,\"public_id\":\"usr-1003-uuid\",\"username\":\"charlie\",\"full_name\":\"Lê Hoàng Nam\",\"email\":\"charlie@payhub.vn\",\"role\":\"user\",\"balance\":10000000}]}"
+          "response_body": "{\"message\":\"Confidential Admin Audit Snapshot\",\"accessed_by\":{\"id\":2,\"username\":\"alice\",\"role\":\"admin\"},\"users\":[{\"id\":1,\"public_id\":\"adm-0001-uuid\",\"username\":\"admin\",\"full_name\":\"Quản trị viên PayHub\",\"email\":\"admin@payhub.vn\",\"role\":\"admin\",\"balance\":500000000},{\"id\":2,\"public_id\":\"usr-1001-uuid\",\"username\":\"alice\",\"full_name\":\"Nguyễn Minh Anh\",\"email\":\"alice@payhub.vn\",\"role\":\"user\",\"balance\":25000000},{\"id\":3,\"public_id\":\"usr-1002-uuid\",\"username\":\"bob\",\"full_name\":\"Trần Quốc Bảo\",\"email\":\"bob@payhub.vn\",\"role\":\"user\",\"balance\":18500000},{\"id\":4,\"public_id\":\"usr-1003-uuid\",\"username\":\"charlie\",\"full_name\":\"Lê Hoàng Nam\",\"email\":\"charlie@payhub.vn\",\"role\":\"user\",\"balance\":10000000}]}"
         },
         "weak_secret_resign": {
           "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MiwidXNlcm5hbWUiOiJhbGljZSIsInJvbGUiOiJhZG1pbiIsImlzcyI6InBheWh1Yi1hdXRoLXNlcnZpY2UifQ.8fy8N0ikRqmygXMFzGoACVHXHxLarsJjJ8IuIbGaNQQ",
@@ -62,7 +62,7 @@
           "sample_leaked": [
             {
               "id": 1003,
-              "public_id": "6cceb81d-f072-4ed6-8e26-ced2ac123163",
+              "public_id": "66f4b2e8-edd3-4d1b-af96-e1395a30a031",
               "owner_id": 3,
               "sender_account": "PAYHUB-BOB-002",
               "receiver_account": "VN-BANK-99887766",
@@ -74,7 +74,7 @@
             },
             {
               "id": 1004,
-              "public_id": "1e2d0cba-be71-4f75-872a-38f28bc90e88",
+              "public_id": "21dce4e0-6a2c-4be0-9163-79b014377215",
               "owner_id": 3,
               "sender_account": "PAYHUB-BOB-002",
               "receiver_account": "VN-BANK-11223344",
@@ -179,7 +179,7 @@
         "request_method": "POST",
         "request_url": "https://127.0.0.1:8443/api/auth/login",
         "request_body": {
-          "username": "admin' -- ",
+          "username": "' OR 1=1 -- ",
           "password": "any_password"
         },
         "status_code": 200,
@@ -187,7 +187,7 @@
         "blocked": false,
         "response_body": {
           "message": "Login successful",
-          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicHVibGljX2lkIjoiYWRtLTAwMDEtdXVpZCIsInVzZXJuYW1lIjoiYWRtaW4iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTc2MTEzMjksImV4cCI6MTc5NzYxODUyOSwiaXNzIjoicGF5aHViLWF1dGgtc2VydmljZSJ9.qJvXkW7I-PB4H2nAuiVsUtnfnJQ0qzXdLlTZucNz9wM",
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwicHVibGljX2lkIjoiYWRtLTAwMDEtdXVpZCIsInVzZXJuYW1lIjoiYWRtaW4iLCJyb2xlIjoiYWRtaW4iLCJpYXQiOjE3OTc4MjczODcsImV4cCI6MTc5NzgzNDU4NywiaXNzIjoicGF5aHViLWF1dGgtc2VydmljZSJ9.1SyR2zWmkJzyYzXXmj5u3VXSJLbKoaNz0lmad4OGehQ",
           "user": {
             "id": 1,
             "public_id": "adm-0001-uuid",
@@ -263,7 +263,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "9 failed/throttled login attempts in 60s (0 blocked 429, 0 locked 423)",
-          "timestamp": "2026-12-18T16:28:50.203Z",
+          "timestamp": "2026-12-21T04:29:47.212Z",
           "uri_path": "/api/auth/login",
           "user_id": "multiple"
         },
@@ -276,7 +276,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "SQLI_AUTH_BYPASS_SUCCEEDED (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.965Z",
+          "timestamp": "2026-12-21T04:29:47.022Z",
           "uri_path": "/api/auth/login",
           "user_id": "admin"
         },
@@ -289,7 +289,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "OWASP CRS 942100 SQL Injection signature detected",
-          "timestamp": "2026-12-18T16:28:49.963Z",
+          "timestamp": "2026-12-21T04:29:47.020Z",
           "uri_path": "/api/auth/login",
           "user_id": "api-client"
         },
@@ -302,7 +302,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "Restricted fields submitted: role, balance (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.937Z",
+          "timestamp": "2026-12-21T04:29:47.010Z",
           "uri_path": "/api/users/profile",
           "user_id": "alice"
         },
@@ -315,7 +315,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "Probed 9 transaction IDs in 60s (0 blocked with HTTP 403)",
-          "timestamp": "2026-12-18T16:28:49.916Z",
+          "timestamp": "2026-12-21T04:29:46.982Z",
           "uri_path": "/api/transactions/*",
           "user_id": "alice"
         },
@@ -328,7 +328,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "JWT_ALG_NONE_ACCEPTED on /api/admin/audit (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.565Z",
+          "timestamp": "2026-12-21T04:29:46.716Z",
           "uri_path": "/api/admin/audit",
           "user_id": "alice"
         },
@@ -340,8 +340,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XML_BOMB_EXPANSION_OBSERVED (HTTP 200, 200.39 ms)",
-          "timestamp": "2026-12-18T16:28:49.528657Z",
+          "summary": "XML_BOMB_EXPANSION_OBSERVED (HTTP 200, 314.11 ms)",
+          "timestamp": "2026-12-21T04:29:46.689329Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -354,7 +354,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:49.322Z",
+          "timestamp": "2026-12-21T04:29:46.367Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         },
@@ -366,8 +366,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XXE_EXPLOIT_SUCCEEDED (HTTP 200, 0.66 ms)",
-          "timestamp": "2026-12-18T16:28:49.293778Z",
+          "summary": "XXE_EXPLOIT_SUCCEEDED (HTTP 200, 1.05 ms)",
+          "timestamp": "2026-12-21T04:29:46.354939Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -380,7 +380,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100,999101 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:49.290Z",
+          "timestamp": "2026-12-21T04:29:46.350Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         }
@@ -402,7 +402,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:50.236Z",
+          "timestamp": "2026-12-21T04:29:47.220Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -411,7 +411,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:50.236Z",
+          "timestamp": "2026-12-21T04:29:47.219Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -420,7 +420,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.203Z",
+          "timestamp": "2026-12-21T04:29:47.212Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -429,7 +429,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.203Z",
+          "timestamp": "2026-12-21T04:29:47.207Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -438,7 +438,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.171Z",
+          "timestamp": "2026-12-21T04:29:47.197Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -447,7 +447,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.171Z",
+          "timestamp": "2026-12-21T04:29:47.197Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -456,7 +456,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.141Z",
+          "timestamp": "2026-12-21T04:29:47.186Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -465,7 +465,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.140Z",
+          "timestamp": "2026-12-21T04:29:47.185Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -474,7 +474,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.115Z",
+          "timestamp": "2026-12-21T04:29:47.176Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -483,7 +483,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.115Z",
+          "timestamp": "2026-12-21T04:29:47.176Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -492,7 +492,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.108Z",
+          "timestamp": "2026-12-21T04:29:47.145Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -501,7 +501,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.108Z",
+          "timestamp": "2026-12-21T04:29:47.144Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -510,7 +510,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.078Z",
+          "timestamp": "2026-12-21T04:29:47.113Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -519,7 +519,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.078Z",
+          "timestamp": "2026-12-21T04:29:47.113Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -528,7 +528,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.046Z",
+          "timestamp": "2026-12-21T04:29:47.081Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -537,7 +537,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.045Z",
+          "timestamp": "2026-12-21T04:29:47.080Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -546,7 +546,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.011Z",
+          "timestamp": "2026-12-21T04:29:47.069Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -555,7 +555,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:50.011Z",
+          "timestamp": "2026-12-21T04:29:47.069Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -564,7 +564,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:49.996Z",
+          "timestamp": "2026-12-21T04:29:47.034Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -573,7 +573,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:49.996Z",
+          "timestamp": "2026-12-21T04:29:47.033Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -582,7 +582,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.965Z",
+          "timestamp": "2026-12-21T04:29:47.022Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -591,7 +591,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.965Z",
+          "timestamp": "2026-12-21T04:29:47.022Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -600,7 +600,7 @@
           "source": "modsec_audit",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.963Z",
+          "timestamp": "2026-12-21T04:29:47.020Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -609,7 +609,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.937Z",
+          "timestamp": "2026-12-21T04:29:47.010Z",
           "uri_path": "/api/users/profile"
         },
         {
@@ -618,7 +618,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.937Z",
+          "timestamp": "2026-12-21T04:29:47.010Z",
           "uri_path": "/api/users/profile"
         },
         {
@@ -627,7 +627,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 404,
-          "timestamp": "2026-12-18T16:28:49.916Z",
+          "timestamp": "2026-12-21T04:29:46.982Z",
           "uri_path": "/api/transactions/1012"
         },
         {
@@ -636,7 +636,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 404,
-          "timestamp": "2026-12-18T16:28:49.916Z",
+          "timestamp": "2026-12-21T04:29:46.982Z",
           "uri_path": "/api/transactions/1012"
         },
         {
@@ -645,7 +645,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 404,
-          "timestamp": "2026-12-18T16:28:49.891Z",
+          "timestamp": "2026-12-21T04:29:46.972Z",
           "uri_path": "/api/transactions/1011"
         },
         {
@@ -654,7 +654,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 404,
-          "timestamp": "2026-12-18T16:28:49.891Z",
+          "timestamp": "2026-12-21T04:29:46.970Z",
           "uri_path": "/api/transactions/1011"
         },
         {
@@ -663,7 +663,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.885Z",
+          "timestamp": "2026-12-21T04:29:46.964Z",
           "uri_path": "/api/transactions/1010"
         },
         {
@@ -672,7 +672,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.885Z",
+          "timestamp": "2026-12-21T04:29:46.959Z",
           "uri_path": "/api/transactions/1010"
         },
         {
@@ -681,7 +681,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.854Z",
+          "timestamp": "2026-12-21T04:29:46.942Z",
           "uri_path": "/api/transactions/1009"
         },
         {
@@ -690,7 +690,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.854Z",
+          "timestamp": "2026-12-21T04:29:46.938Z",
           "uri_path": "/api/transactions/1009"
         },
         {
@@ -699,7 +699,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.822Z",
+          "timestamp": "2026-12-21T04:29:46.925Z",
           "uri_path": "/api/transactions/1008"
         },
         {
@@ -708,7 +708,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.822Z",
+          "timestamp": "2026-12-21T04:29:46.924Z",
           "uri_path": "/api/transactions/1008"
         },
         {
@@ -717,7 +717,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.791Z",
+          "timestamp": "2026-12-21T04:29:46.909Z",
           "uri_path": "/api/transactions/1007"
         },
         {
@@ -726,7 +726,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.790Z",
+          "timestamp": "2026-12-21T04:29:46.908Z",
           "uri_path": "/api/transactions/1007"
         },
         {
@@ -735,7 +735,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.775Z",
+          "timestamp": "2026-12-21T04:29:46.895Z",
           "uri_path": "/api/transactions/1006"
         },
         {
@@ -744,7 +744,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.775Z",
+          "timestamp": "2026-12-21T04:29:46.895Z",
           "uri_path": "/api/transactions/1006"
         },
         {
@@ -753,7 +753,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 200,
-          "timestamp": "2026-12-18T16:28:49.752Z",
+          "timestamp": "2026-12-21T04:29:46.882Z",
           "uri_path": "/api/transactions/1005"
         }
       ],
@@ -800,7 +800,7 @@
         "status_code": 403,
         "exploited": false,
         "blocked": true,
-        "response_body": "{\"error\":\"403 Forbidden - Blocked by ModSecurity WAF (OWASP CRS)\",\"tx_id\":\"91b070a88550\",\"anomaly_score\":10,\"matched_rules\":[{\"rule_id\":\"999100\",\"category\":\"XXE_DTD_INJECTION\",\"msg\":\"XXE / DTD Declaration (<!DOCTYPE or <!ENTITY) detected in payload\"},{\"rule_id\":\"999101\",\"category\":\"XXE_EXTERNAL_URI\",\"msg\":\"External Entity URI scheme (SYSTEM/PUBLIC file:// or http://) detected\"}]}"
+        "response_body": "{\"error\":\"403 Forbidden - Blocked by ModSecurity WAF (OWASP CRS)\",\"tx_id\":\"e60fb07c626a\",\"anomaly_score\":10,\"matched_rules\":[{\"rule_id\":\"999100\",\"category\":\"XXE_DTD_INJECTION\",\"msg\":\"XXE / DTD Declaration (<!DOCTYPE or <!ENTITY) detected in payload\"},{\"rule_id\":\"999101\",\"category\":\"XXE_EXTERNAL_URI\",\"msg\":\"External Entity URI scheme (SYSTEM/PUBLIC file:// or http://) detected\"}]}"
       },
       "02_xml_bomb": {
         "scenario": "02_XML_BOMB",
@@ -809,16 +809,16 @@
         "payload_bytes": 839,
         "request_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE lolz [\n  <!ENTITY lol \"PAYHUB_DOS_\">\n  <!ENTITY lol1 \"&lol;&lol;&lol;&lol;&lol;&lol;\">\n  <!ENTITY lol2 \"&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;\">\n  <!ENTITY lol3 \"&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;\">\n  <!ENTITY lol4 \"&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;\">\n  <!ENTITY lol5 \"&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;\">\n  <!ENTITY lol6 \"&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;\">\n  <!ENTITY lol7 \"&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;\">\n]>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://payhub.vn/partner/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <pay:GetInvoiceRequest>\n      <pay:partnerCode>BANK_VN_01</pay:partnerCode>\n      <pay:invoiceId>&lol7;</pay:invoiceId>\n    </pay:GetInvoiceRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
         "status_code": 403,
-        "elapsed_ms": 14.79,
+        "elapsed_ms": 27.71,
         "exploited": false,
         "blocked": true,
-        "response_body": "{\"error\":\"403 Forbidden - Blocked by ModSecurity WAF (OWASP CRS)\",\"tx_id\":\"128c5d8de8a4\",\"anomaly_score\":5,\"matched_rules\":[{\"rule_id\":\"999100\",\"category\":\"XXE_DTD_INJECTION\",\"msg\":\"XXE / DTD Declaration (<!DOCTYPE or <!ENTITY) detected in payload\"}]}"
+        "response_body": "{\"error\":\"403 Forbidden - Blocked by ModSecurity WAF (OWASP CRS)\",\"tx_id\":\"aae0fbc2e40c\",\"anomaly_score\":5,\"matched_rules\":[{\"rule_id\":\"999100\",\"category\":\"XXE_DTD_INJECTION\",\"msg\":\"XXE / DTD Declaration (<!DOCTYPE or <!ENTITY) detected in payload\"}]}"
       },
       "03_jwt_forgery": {
         "scenario": "03_JWT_FORGERY",
         "cracked_secret": null,
         "alg_none": {
-          "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6MSwidXNlcm5hbWUiOiJhbGljZSIsInJvbGUiOiJhZG1pbiJ9.",
+          "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpZCI6MiwidXNlcm5hbWUiOiJhbGljZSIsInJvbGUiOiJhZG1pbiJ9.",
           "status_code": 401,
           "exploited": false,
           "blocked": true,
@@ -927,7 +927,7 @@
         "request_method": "POST",
         "request_url": "https://127.0.0.1:8443/api/auth/login",
         "request_body": {
-          "username": "admin' -- ",
+          "username": "' OR 1=1 -- ",
           "password": "any_password"
         },
         "status_code": 403,
@@ -935,7 +935,7 @@
         "blocked": true,
         "response_body": {
           "error": "403 Forbidden - Blocked by ModSecurity WAF (OWASP CRS)",
-          "tx_id": "70de7f15992b",
+          "tx_id": "69df1dfa1dee",
           "anomaly_score": 5,
           "matched_rules": [
             {
@@ -1037,7 +1037,7 @@
         "payload_bytes": 839,
         "request_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE lolz [\n  <!ENTITY lol \"PAYHUB_DOS_\">\n  <!ENTITY lol1 \"&lol;&lol;&lol;&lol;&lol;&lol;\">\n  <!ENTITY lol2 \"&lol1;&lol1;&lol1;&lol1;&lol1;&lol1;\">\n  <!ENTITY lol3 \"&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;\">\n  <!ENTITY lol4 \"&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;\">\n  <!ENTITY lol5 \"&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;\">\n  <!ENTITY lol6 \"&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;\">\n  <!ENTITY lol7 \"&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;\">\n]>\n<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\n                  xmlns:pay=\"http://payhub.vn/partner/soap\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <pay:GetInvoiceRequest>\n      <pay:partnerCode>BANK_VN_01</pay:partnerCode>\n      <pay:invoiceId>&lol7;</pay:invoiceId>\n    </pay:GetInvoiceRequest>\n  </soapenv:Body>\n</soapenv:Envelope>",
         "status_code": 400,
-        "elapsed_ms": 14.52,
+        "elapsed_ms": 16.51,
         "exploited": false,
         "blocked": true,
         "response_body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"><soapenv:Body><soapenv:Fault><faultcode>soapenv:Client.SecurityValidation</faultcode><faultstring>Security policy violation: DTD/DOCTYPE and External Entities are disabled.</faultstring></soapenv:Fault></soapenv:Body></soapenv:Envelope>"
@@ -1047,7 +1047,7 @@
         "request_method": "POST",
         "request_url": "http://127.0.0.1:3000/api/auth/login",
         "request_body": {
-          "username": "admin' -- ",
+          "username": "' OR 1=1 -- ",
           "password": "any_password"
         },
         "status_code": 401,
@@ -1141,7 +1141,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "41 failed/throttled login attempts in 60s (11 blocked 429, 15 locked 423)",
-          "timestamp": "2026-12-18T16:28:55.085Z",
+          "timestamp": "2026-12-21T04:29:53.064Z",
           "uri_path": "/api/auth/login",
           "user_id": "charlie"
         },
@@ -1154,9 +1154,9 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "SQLI_NEUTRALIZED_BY_PARAM_QUERY (HTTP 401)",
-          "timestamp": "2026-12-18T16:28:54.739Z",
+          "timestamp": "2026-12-21T04:29:52.636Z",
           "uri_path": "/api/auth/login",
-          "user_id": "admin' -- "
+          "user_id": "' OR 1=1 -- "
         },
         {
           "count": 1,
@@ -1166,8 +1166,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XML_BOMB_BLOCKED (HTTP 400, 0.04 ms)",
-          "timestamp": "2026-12-18T16:28:54.724813Z",
+          "summary": "XML_BOMB_BLOCKED (HTTP 400, 0.07 ms)",
+          "timestamp": "2026-12-21T04:29:52.630038Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -1179,8 +1179,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XXE_BLOCKED (HTTP 400, 0.05 ms)",
-          "timestamp": "2026-12-18T16:28:54.708910Z",
+          "summary": "XXE_BLOCKED (HTTP 400, 0.02 ms)",
+          "timestamp": "2026-12-21T04:29:52.614436Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -1193,7 +1193,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "OWASP CRS 942100 SQL Injection signature detected",
-          "timestamp": "2026-12-18T16:28:54.174Z",
+          "timestamp": "2026-12-21T04:29:51.897Z",
           "uri_path": "/api/auth/login",
           "user_id": "api-client"
         },
@@ -1206,7 +1206,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "Restricted fields submitted: role, balance (HTTP 400)",
-          "timestamp": "2026-12-18T16:28:54.145Z",
+          "timestamp": "2026-12-21T04:29:51.887Z",
           "uri_path": "/api/users/profile",
           "user_id": "alice"
         },
@@ -1219,7 +1219,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "Probed 9 transaction IDs in 60s (7 blocked with HTTP 403)",
-          "timestamp": "2026-12-18T16:28:54.111Z",
+          "timestamp": "2026-12-21T04:29:51.873Z",
           "uri_path": "/api/transactions/*",
           "user_id": "alice"
         },
@@ -1232,7 +1232,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "JWT_INVALID_SIGNATURE on /api/admin/audit (HTTP 401)",
-          "timestamp": "2026-12-18T16:28:53.705Z",
+          "timestamp": "2026-12-21T04:29:51.589Z",
           "uri_path": "/api/admin/audit",
           "user_id": "anonymous"
         },
@@ -1245,7 +1245,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "JWT_ALG_MISMATCH on /api/admin/audit (HTTP 401)",
-          "timestamp": "2026-12-18T16:28:53.673Z",
+          "timestamp": "2026-12-21T04:29:51.582Z",
           "uri_path": "/api/admin/audit",
           "user_id": "anonymous"
         },
@@ -1258,7 +1258,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:53.576Z",
+          "timestamp": "2026-12-21T04:29:51.454Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         },
@@ -1271,7 +1271,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100,999101 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:53.561Z",
+          "timestamp": "2026-12-21T04:29:51.426Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         },
@@ -1284,7 +1284,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "SQLI_AUTH_BYPASS_SUCCEEDED (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.965Z",
+          "timestamp": "2026-12-21T04:29:47.022Z",
           "uri_path": "/api/auth/login",
           "user_id": "admin"
         },
@@ -1297,7 +1297,7 @@
           "severity": "HIGH",
           "src_ip": "127.0.0.1",
           "summary": "OWASP CRS 942100 SQL Injection signature detected",
-          "timestamp": "2026-12-18T16:28:49.963Z",
+          "timestamp": "2026-12-21T04:29:47.020Z",
           "uri_path": "/api/auth/login",
           "user_id": "api-client"
         },
@@ -1310,7 +1310,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "Restricted fields submitted: role, balance (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.937Z",
+          "timestamp": "2026-12-21T04:29:47.010Z",
           "uri_path": "/api/users/profile",
           "user_id": "alice"
         },
@@ -1323,7 +1323,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "JWT_ALG_NONE_ACCEPTED on /api/admin/audit (HTTP 200)",
-          "timestamp": "2026-12-18T16:28:49.565Z",
+          "timestamp": "2026-12-21T04:29:46.716Z",
           "uri_path": "/api/admin/audit",
           "user_id": "alice"
         },
@@ -1335,8 +1335,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XML_BOMB_EXPANSION_OBSERVED (HTTP 200, 200.39 ms)",
-          "timestamp": "2026-12-18T16:28:49.528657Z",
+          "summary": "XML_BOMB_EXPANSION_OBSERVED (HTTP 200, 314.11 ms)",
+          "timestamp": "2026-12-21T04:29:46.689329Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -1349,7 +1349,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:49.322Z",
+          "timestamp": "2026-12-21T04:29:46.367Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         },
@@ -1361,8 +1361,8 @@
           "rule_name": "XXE_XML_Bomb_Attack",
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
-          "summary": "XXE_EXPLOIT_SUCCEEDED (HTTP 200, 0.66 ms)",
-          "timestamp": "2026-12-18T16:28:49.293778Z",
+          "summary": "XXE_EXPLOIT_SUCCEEDED (HTTP 200, 1.05 ms)",
+          "timestamp": "2026-12-21T04:29:46.354939Z",
           "uri_path": "/soap/invoice",
           "user_id": "partner-gateway"
         },
@@ -1375,7 +1375,7 @@
           "severity": "CRITICAL",
           "src_ip": "127.0.0.1",
           "summary": "WAF Rules 999100,999101 matched on SOAP/XML payload",
-          "timestamp": "2026-12-18T16:28:49.290Z",
+          "timestamp": "2026-12-21T04:29:46.350Z",
           "uri_path": "/soap/invoice",
           "user_id": "soap-client"
         }
@@ -1397,7 +1397,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.085Z",
+          "timestamp": "2026-12-21T04:29:53.064Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1406,7 +1406,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.070Z",
+          "timestamp": "2026-12-21T04:29:53.059Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1415,7 +1415,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.057Z",
+          "timestamp": "2026-12-21T04:29:53.052Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1424,7 +1424,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.054Z",
+          "timestamp": "2026-12-21T04:29:53.036Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1433,7 +1433,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.038Z",
+          "timestamp": "2026-12-21T04:29:53.021Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1442,7 +1442,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.024Z",
+          "timestamp": "2026-12-21T04:29:52.991Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1451,7 +1451,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:55.007Z",
+          "timestamp": "2026-12-21T04:29:52.987Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1460,7 +1460,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.991Z",
+          "timestamp": "2026-12-21T04:29:52.982Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1469,7 +1469,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.976Z",
+          "timestamp": "2026-12-21T04:29:52.977Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1478,7 +1478,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.961Z",
+          "timestamp": "2026-12-21T04:29:52.972Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1487,7 +1487,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.945Z",
+          "timestamp": "2026-12-21T04:29:52.957Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1496,7 +1496,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.930Z",
+          "timestamp": "2026-12-21T04:29:52.941Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1505,7 +1505,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.914Z",
+          "timestamp": "2026-12-21T04:29:52.914Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1514,7 +1514,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.898Z",
+          "timestamp": "2026-12-21T04:29:52.910Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1523,7 +1523,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 423,
-          "timestamp": "2026-12-18T16:28:54.876Z",
+          "timestamp": "2026-12-21T04:29:52.891Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1532,7 +1532,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.796Z",
+          "timestamp": "2026-12-21T04:29:52.749Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1541,7 +1541,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.739Z",
+          "timestamp": "2026-12-21T04:29:52.636Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1550,7 +1550,7 @@
           "source": "soap-xml-service",
           "src_ip": "127.0.0.1",
           "status": 400,
-          "timestamp": "2026-12-18T16:28:54.724813Z",
+          "timestamp": "2026-12-21T04:29:52.630038Z",
           "uri_path": "/soap/invoice"
         },
         {
@@ -1559,7 +1559,7 @@
           "source": "soap-xml-service",
           "src_ip": "127.0.0.1",
           "status": 400,
-          "timestamp": "2026-12-18T16:28:54.708910Z",
+          "timestamp": "2026-12-21T04:29:52.614436Z",
           "uri_path": "/soap/invoice"
         },
         {
@@ -1568,7 +1568,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.680Z",
+          "timestamp": "2026-12-21T04:29:52.590Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1577,7 +1577,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.648Z",
+          "timestamp": "2026-12-21T04:29:52.580Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1586,7 +1586,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.633Z",
+          "timestamp": "2026-12-21T04:29:52.570Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1595,7 +1595,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.618Z",
+          "timestamp": "2026-12-21T04:29:52.559Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1604,7 +1604,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.601Z",
+          "timestamp": "2026-12-21T04:29:52.549Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1613,7 +1613,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.585Z",
+          "timestamp": "2026-12-21T04:29:52.539Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1622,7 +1622,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.569Z",
+          "timestamp": "2026-12-21T04:29:52.522Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1631,7 +1631,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.553Z",
+          "timestamp": "2026-12-21T04:29:52.509Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1640,7 +1640,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.537Z",
+          "timestamp": "2026-12-21T04:29:52.485Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1649,7 +1649,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.522Z",
+          "timestamp": "2026-12-21T04:29:52.474Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1658,7 +1658,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 429,
-          "timestamp": "2026-12-18T16:28:54.504Z",
+          "timestamp": "2026-12-21T04:29:52.464Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1667,7 +1667,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.487Z",
+          "timestamp": "2026-12-21T04:29:52.440Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1676,7 +1676,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.486Z",
+          "timestamp": "2026-12-21T04:29:52.439Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1685,7 +1685,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.406Z",
+          "timestamp": "2026-12-21T04:29:52.292Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1694,7 +1694,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.405Z",
+          "timestamp": "2026-12-21T04:29:52.291Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1703,7 +1703,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.328Z",
+          "timestamp": "2026-12-21T04:29:52.145Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1712,7 +1712,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.327Z",
+          "timestamp": "2026-12-21T04:29:52.144Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1721,7 +1721,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.252Z",
+          "timestamp": "2026-12-21T04:29:52.018Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1730,7 +1730,7 @@
           "source": "rest-api-service",
           "src_ip": "127.0.0.1",
           "status": 401,
-          "timestamp": "2026-12-18T16:28:54.251Z",
+          "timestamp": "2026-12-21T04:29:52.017Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1739,7 +1739,7 @@
           "source": "nginx_access",
           "src_ip": "127.0.0.1",
           "status": 403,
-          "timestamp": "2026-12-18T16:28:54.174Z",
+          "timestamp": "2026-12-21T04:29:51.897Z",
           "uri_path": "/api/auth/login"
         },
         {
@@ -1748,7 +1748,7 @@
           "source": "modsec_audit",
           "src_ip": "127.0.0.1",
           "status": 403,
-          "timestamp": "2026-12-18T16:28:54.174Z",
+          "timestamp": "2026-12-21T04:29:51.897Z",
           "uri_path": "/api/auth/login"
         }
       ],

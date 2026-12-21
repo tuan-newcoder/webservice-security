@@ -103,7 +103,8 @@ function checkRateLimit(srcIp, uriPath) {
   if (!RATE_LIMIT_ENABLED) {
     return { limited: false };
   }
-  const isLogin = uriPath === "/api/auth/login";
+  const normalizedPath = String(uriPath || "/").toLowerCase().replace(/\/+$/, "") || "/";
+  const isLogin = normalizedPath === "/api/auth/login";
   const maxPerMinute = isLogin ? 8 : 120;
   const key = `${srcIp}:${isLogin ? "login" : "general"}`;
   const now = Date.now();
@@ -161,7 +162,7 @@ const WAF_RULES = [
     score: 5,
     msg: "OWASP CRS 942100: SQL Injection Attack Detected via libinjection pattern",
     regex:
-      /('(\s*--|\s*#|\s*\/\*|\s+OR\s+['"0-9]|\s+UNION\s+SELECT)|\bUNION\s+ALL\s+SELECT\b|\bSLEEP\s*\(\s*\d+\s*\)|\bWAITFOR\s+DELAY\b|\bBENCHMARK\s*\(|1\s*=\s*1\s*--)/i,
+      /('(\s*--|\s*#|\s*\/\*|\s+OR\s+['"0-9]|\s+OR\s+[a-z_][a-z0-9_]*\s*=|\s+UNION\s+SELECT)|\bUNION\s+ALL\s+SELECT\b|\bSLEEP\s*\(\s*\d+\s*\)|\bWAITFOR\s+DELAY\b|\bBENCHMARK\s*\(|1\s*=\s*1\s*--)/i,
   },
   {
     rule_id: "941100",
